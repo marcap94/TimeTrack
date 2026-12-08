@@ -1,1 +1,3061 @@
+<!DOCTYPE html>
+<html lang="it" class="antialiased">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>TimeTrack — Monitoraggio Tempo</title>
+
+    <!-- Meta Tag PWA per Android Chrome e iOS -->
+    <meta id="meta-theme-color" name="theme-color" content="#ffffff">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="TimeTrack">
+    <meta name="description" content="Monitoraggio del tempo mobile-first con Inserimento Vocale AI, obiettivi giornalieri/settimanali e attività pinnate.">
+
+    <!-- Icona SVG integrata (Data URI) per Favicon e Apple Touch Icon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Ccircle cx='256' cy='256' r='152' fill='none' stroke='%23ffffff' stroke-width='32'/%3E%3Cpath d='M256 156v100l72 44' fill='none' stroke='%23ffffff' stroke-width='32' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Ccircle cx='256' cy='256' r='152' fill='none' stroke='%23ffffff' stroke-width='32'/%3E%3Cpath d='M256 156v100l72 44' fill='none' stroke='%23ffffff' stroke-width='32' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link id="pwa-manifest-link" rel="manifest" href="">
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* Supporto Safe Area per schermi edge-to-edge (Android/iOS PWA) */
+        .safe-bottom-nav {
+            padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+        }
+        .safe-main-pad {
+            padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+        }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans min-h-screen flex justify-center selection:bg-blue-500 selection:text-white">
+
+    <!-- Contenitore principale mobile-first -->
+    <div id="app-shell" class="w-full max-w-[480px] min-h-screen bg-slate-50 dark:bg-slate-900 sm:shadow-2xl sm:border-x sm:border-slate-200 dark:sm:border-slate-800 flex flex-col relative overflow-x-hidden">
+
+        <!-- Header Superiore -->
+        <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight leading-none">TimeTrack</h1>
+                    <p id="header-subtitle" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">Registra attività</p>
+                </div>
+            </div>
+            <button id="theme-quick-btn" onclick="toggleTheme()" aria-label="Cambia tema" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                <svg id="theme-icon-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+                </svg>
+                <svg id="theme-icon-moon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+                </svg>
+            </button>
+        </header>
+
+        <!-- Area Contenuto Principale -->
+        <main class="flex-1 overflow-y-auto px-4 pt-4 safe-main-pad space-y-5">
+
+            <!-- ========================================== -->
+            <!-- TAB 1: REGISTRA (AI Vocale + Manuale)      -->
+            <!-- ========================================== -->
+            <section id="tab-registra" class="space-y-4">
+
+                <!-- CARD INSERIMENTO VOCALE AI -->
+                <div class="bg-gradient-to-br from-blue-600 to-indigo-700 dark:from-blue-700 dark:to-indigo-900 rounded-3xl p-4 text-white shadow-lg shadow-blue-600/20 space-y-3.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-xl bg-white/20 flex items-center justify-center text-sm">🎙️</span>
+                            <div>
+                                <h2 class="text-sm font-bold leading-tight">Inserimento Vocale AI</h2>
+                                <p class="text-[11px] text-blue-100/90">Categorizza anche la sottocategoria</p>
+                            </div>
+                        </div>
+                        <label class="flex items-center gap-1.5 cursor-pointer select-none bg-white/15 px-2.5 py-1.5 rounded-xl">
+                            <span class="text-[11px] font-semibold">Auto</span>
+                            <input type="checkbox" id="voice-auto-insert" checked onchange="toggleVoiceAutoInsert()" class="sr-only peer">
+                            <div class="w-8 h-4.5 bg-white/30 rounded-full peer peer-checked:bg-emerald-400 relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:after:translate-x-3.5"></div>
+                        </label>
+                    </div>
+
+                    <!-- AVVISO API KEY MANCANTE -->
+                    <div id="voice-nokey-banner" class="hidden bg-amber-400/20 border border-amber-200/40 rounded-2xl p-3 flex items-center justify-between gap-2.5">
+                        <div class="text-xs text-amber-50 leading-snug">
+                            <p class="font-bold">Chiave API Gemini necessaria</p>
+                            <p class="text-[11px] text-amber-100/90">Configura la tua chiave gratuita per usare l'AI vocale.</p>
+                        </div>
+                        <button type="button" onclick="goToApiKeySettings()" class="px-3 py-2 rounded-xl bg-white text-blue-700 text-xs font-bold shrink-0 shadow-sm active:scale-95 transition-all">
+                            Configura API Key →
+                        </button>
+                    </div>
+
+                    <!-- STATO 1: IDLE -->
+                    <div id="voice-state-idle" class="flex flex-col items-center py-1.5 space-y-2">
+                        <button type="button" onclick="startVoiceRecording()" aria-label="Avvia registrazione vocale" class="w-18 h-18 p-4 rounded-full bg-white text-blue-600 shadow-xl shadow-black/15 flex items-center justify-center active:scale-95 hover:scale-105 transition-all">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+                            </svg>
+                        </button>
+                        <p class="text-[11px] text-blue-100 text-center max-w-[270px]">
+                            Es: <em>"Ho guardato un'ora di anime"</em> oppure <em>"Dalle 8 alle 15:30 turno in reparto"</em>
+                        </p>
+                    </div>
+
+                    <!-- STATO 2: RECORDING -->
+                    <div id="voice-state-recording" class="hidden bg-black/20 rounded-2xl p-3.5 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full bg-red-500 animate-pulse shadow-sm shadow-red-500"></span>
+                                <span id="voice-rec-timer" class="font-mono text-base font-bold">00:00</span>
+                            </div>
+                            <div id="voice-bars" class="flex items-center gap-1 h-7">
+                                <span class="voice-bar w-1 bg-white/80 rounded-full transition-all duration-75" style="height: 25%"></span>
+                                <span class="voice-bar w-1 bg-white/80 rounded-full transition-all duration-75" style="height: 45%"></span>
+                                <span class="voice-bar w-1 bg-white/80 rounded-full transition-all duration-75" style="height: 70%"></span>
+                                <span class="voice-bar w-1 bg-white/80 rounded-full transition-all duration-75" style="height: 40%"></span>
+                                <span class="voice-bar w-1 bg-white/80 rounded-full transition-all duration-75" style="height: 85%"></span>
+                                <span class="voice-bar w-1 bg-white/80 rounded-full transition-all duration-75" style="height: 55%"></span>
+                                <span class="voice-bar w-1 bg-white/80 rounded-full transition-all duration-75" style="height: 30%"></span>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" onclick="cancelVoiceRecording()" class="py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold active:scale-95 transition-all">
+                                Annulla
+                            </button>
+                            <button type="button" onclick="stopAndAnalyzeVoice()" class="py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-900 text-xs font-bold active:scale-95 transition-all flex items-center justify-center gap-1.5">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+                                </svg>
+                                Invia / Analizza
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- STATO 3: LOADING -->
+                    <div id="voice-state-loading" class="hidden py-4 flex flex-col items-center justify-center gap-2.5">
+                        <div class="w-8 h-8 border-4 border-white/30 border-t-white rounded-full animate-spin"></div>
+                        <p class="text-xs font-semibold text-blue-100">Analisi con Gemini AI in corso...</p>
+                    </div>
+
+                    <!-- MESSAGGIO ERRORE VOCALE -->
+                    <div id="voice-error-box" class="hidden bg-red-500/25 border border-red-300/40 rounded-xl px-3 py-2 text-xs text-white flex items-start justify-between gap-2">
+                        <span id="voice-error-text"></span>
+                        <button type="button" onclick="hideVoiceError()" class="text-white/80 hover:text-white font-bold">✕</button>
+                    </div>
+
+                    <!-- RIEPILOGO RISULTATO / ANTEPRIMA -->
+                    <div id="voice-result-container" class="hidden bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 rounded-2xl p-3.5 shadow-md space-y-2.5"></div>
+
+                    <!-- INPUT TESTUALE DISCRETO -->
+                    <div class="pt-1 border-t border-white/15">
+                        <form onsubmit="submitNaturalText(event)" class="flex items-center gap-2">
+                            <input type="text" id="voice-text-input" placeholder="Oppure scrivi una frase..." class="flex-1 bg-white/15 placeholder-blue-100/75 text-white text-xs px-3.5 py-2.5 rounded-xl border border-white/15 focus:outline-none focus:bg-white/20 focus:border-white/40 transition-colors">
+                            <button type="submit" aria-label="Invia frase" class="p-2.5 rounded-xl bg-white text-blue-600 hover:bg-blue-50 active:scale-95 transition-all shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+                                </svg>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- CARD PINNATE OGGI E IN SCADENZA -->
+                <div id="pinned-quick-card" class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-3.5 shadow-sm space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">📌 Pinnate oggi e in scadenza</span>
+                        <button type="button" onclick="openPinnedView()" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-0.5">
+                            Gestisci tutte →
+                        </button>
+                    </div>
+                    <div id="pinned-quick-list" class="space-y-2">
+                        <!-- Popolato dinamicamente via JS -->
+                    </div>
+                </div>
+
+                <!-- MINI-WIDGET OBIETTIVI (Cliccabile -> Tab Obiettivi) -->
+                <div onclick="switchTab('obiettivi')" class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-3.5 shadow-sm cursor-pointer hover:border-blue-400 dark:hover:border-blue-500 active:scale-[0.99] transition-all space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Avanzamento rapido</span>
+                        <span class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-0.5">
+                            Tutti gli obiettivi
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
+                        </span>
+                    </div>
+                    <div id="mini-goals-bars" class="space-y-2">
+                        <!-- Popolato dinamicamente via JS -->
+                    </div>
+                </div>
+
+                <!-- Barra Compatta Timer Rapido -->
+                <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-3 flex items-center justify-between shadow-sm">
+                    <div class="flex items-center gap-3">
+                        <div id="timer-dot" class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-600 transition-colors"></div>
+                        <div>
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Timer rapido</p>
+                            <p id="timer-display" class="text-lg font-mono font-bold tracking-tight text-slate-800 dark:text-slate-100">00:00:00</p>
+                        </div>
+                    </div>
+                    <button id="timer-toggle-btn" onclick="toggleQuickTimer()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 active:scale-95 transition-all">
+                        Avvia
+                    </button>
+                </div>
+
+                <!-- Selettore Categorie + Sottocategorie -->
+                <div class="space-y-2.5">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1">
+                        1. Scegli Categoria
+                    </label>
+                    <div id="category-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        <!-- Popolato dinamicamente via JS -->
+                    </div>
+
+                    <!-- Pill Sottocategorie -->
+                    <div id="subcategory-section" class="hidden pt-1 space-y-1.5">
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-1">
+                            Sottocategoria (opzionale)
+                        </label>
+                        <div id="subcategory-pills" class="flex flex-wrap gap-1.5">
+                            <!-- Popolato dinamicamente via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Durata / Fascia Oraria -->
+                <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            2. Quanto tempo
+                        </label>
+                        <div class="inline-flex bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+                            <button id="mode-range-btn" onclick="setInputMode('range')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm">
+                                Fascia oraria
+                            </button>
+                            <button id="mode-duration-btn" onclick="setInputMode('duration')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-500 dark:text-slate-400">
+                                Durata diretta
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="entry-date" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Data</label>
+                        <input type="date" id="entry-date" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <!-- Modalità A: Fascia Oraria -->
+                    <div id="input-mode-range" class="space-y-3">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="entry-start" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Dalle</label>
+                                <input type="time" id="entry-start" oninput="updateRangeDurationPreview()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label for="entry-end" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Alle</label>
+                                <input type="time" id="entry-end" oninput="updateRangeDurationPreview()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 rounded-xl px-3.5 py-2">
+                            <span class="text-xs font-medium text-blue-700 dark:text-blue-300">Durata calcolata</span>
+                            <span id="range-duration-preview" class="text-sm font-bold text-blue-700 dark:text-blue-300">1h 00m</span>
+                        </div>
+                    </div>
+
+                    <!-- Modalità B: Durata Diretta -->
+                    <div id="input-mode-duration" class="hidden space-y-3">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="entry-hours" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ore</label>
+                                <input type="number" id="entry-hours" min="0" max="24" value="0" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-base font-semibold text-center focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label for="entry-minutes" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Minuti</label>
+                                <input type="number" id="entry-minutes" min="0" max="59" value="30" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-base font-semibold text-center focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="addQuickMinutes(15)" class="flex-1 py-2 px-2 rounded-xl bg-slate-100 dark:bg-slate-700/70 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold active:scale-95 transition-all">+15m</button>
+                            <button type="button" onclick="addQuickMinutes(30)" class="flex-1 py-2 px-2 rounded-xl bg-slate-100 dark:bg-slate-700/70 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold active:scale-95 transition-all">+30m</button>
+                            <button type="button" onclick="addQuickMinutes(60)" class="flex-1 py-2 px-2 rounded-xl bg-slate-100 dark:bg-slate-700/70 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold active:scale-95 transition-all">+1h</button>
+                            <button type="button" onclick="addQuickMinutes(120)" class="flex-1 py-2 px-2 rounded-xl bg-slate-100 dark:bg-slate-700/70 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold active:scale-95 transition-all">+2h</button>
+                            <button type="button" onclick="resetQuickDuration()" class="py-2 px-3 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-xs font-semibold active:scale-95 transition-all">0</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Campo Note -->
+                <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 shadow-sm">
+                    <label for="entry-note" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                        3. Note (opzionale)
+                    </label>
+                    <input type="text" id="entry-note" placeholder="Es. Turno reparto, episodio anime, partita doppio..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <!-- Pulsante Salva -->
+                <button onclick="saveNewEntry()" class="w-full py-4 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-base shadow-lg shadow-blue-600/25 transition-all flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                    </svg>
+                    Salva attività
+                </button>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- TAB 2: DIARIO                              -->
+            <!-- ========================================== -->
+            <section id="tab-diario" class="hidden space-y-4">
+                <!-- Selettore Giorno -->
+                <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-2.5 flex items-center justify-between shadow-sm">
+                    <button onclick="shiftDiaryDate(-1)" aria-label="Giorno precedente" class="p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <input type="date" id="diary-date-picker" onchange="onDiaryDateChange()" class="bg-transparent text-sm font-bold text-center focus:outline-none cursor-pointer">
+                        <button onclick="goToDiaryToday()" class="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 text-xs font-semibold hover:bg-blue-100 transition-colors">Oggi</button>
+                    </div>
+                    <button onclick="shiftDiaryDate(1)" aria-label="Giorno successivo" class="p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
+                    </button>
+                </div>
+
+                <!-- Totale Giornaliero -->
+                <div class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl p-4 shadow-md flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-blue-100 font-medium">Totale registrato</p>
+                        <p id="diary-day-total" class="text-2xl font-bold mt-0.5">0h 00m</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs text-blue-100 font-medium">Attività</p>
+                        <p id="diary-day-count" class="text-2xl font-bold mt-0.5">0</p>
+                    </div>
+                </div>
+
+                <!-- Lista Attività del Giorno -->
+                <div id="diary-list" class="space-y-2.5">
+                    <!-- Popolato dinamicamente via JS -->
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- TAB 3: OBIETTIVI (Barre + Pinnate)         -->
+            <!-- ========================================== -->
+            <section id="tab-obiettivi" class="hidden space-y-4">
+                
+                <!-- Selettore Sub-Tab: Obiettivi | Pinnate -->
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-200/80 dark:bg-slate-800 p-1 rounded-2xl">
+                    <button id="subtab-goals-btn" onclick="setObiettiviSubTab('goals')" class="py-2 rounded-xl text-xs font-bold transition-all">🎯 Obiettivi</button>
+                    <button id="subtab-pinned-btn" onclick="setObiettiviSubTab('pinned')" class="py-2 rounded-xl text-xs font-bold transition-all">📌 Pinnate</button>
+                </div>
+
+                <!-- VISTA A: OBIETTIVI (Barre Giorno/Settimana) -->
+                <div id="obiettivi-view-goals" class="space-y-4">
+                    <!-- Toggle Giorno / Settimana -->
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-200/70 dark:bg-slate-800 p-1 rounded-2xl">
+                        <button id="goals-mode-day" onclick="setGoalsMode('day')" class="py-2 rounded-xl text-xs font-bold transition-all">Giorno</button>
+                        <button id="goals-mode-week" onclick="setGoalsMode('week')" class="py-2 rounded-xl text-xs font-bold transition-all">Settimana (Lun–Dom)</button>
+                    </div>
+
+                    <!-- Selettore Data / Settimana -->
+                    <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-2.5 flex items-center justify-between shadow-sm">
+                        <button onclick="shiftGoalsDate(-1)" aria-label="Periodo precedente" class="p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 transition-all">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
+                        </button>
+                        
+                        <div class="flex items-center gap-2">
+                            <input type="date" id="goals-date-picker" onchange="onGoalsDateChange()" class="bg-transparent text-sm font-bold text-center focus:outline-none cursor-pointer">
+                            <span id="goals-week-label" class="hidden text-xs sm:text-sm font-bold text-center"></span>
+                            <button onclick="goToGoalsCurrent()" class="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 text-xs font-semibold hover:bg-blue-100 transition-colors">Oggi</button>
+                        </div>
+
+                        <button onclick="shiftGoalsDate(1)" aria-label="Periodo successivo" class="p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 transition-all">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
+                        </button>
+                    </div>
+
+                    <!-- Card Riepilogativa (24h / 168h + Focus Lavoro 38h) -->
+                    <div id="goals-summary-card" class="bg-gradient-to-br from-slate-900 to-slate-800 dark:from-slate-800 dark:to-slate-900 text-white rounded-3xl p-4 shadow-lg space-y-3.5">
+                        <!-- Popolato via JS -->
+                    </div>
+
+                    <!-- Intestazione Lista + Pulsante Modifica -->
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Barre per Categoria</h3>
+                        <button onclick="openGoalsModal()" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+                            ✏️ Modifica obiettivi
+                        </button>
+                    </div>
+
+                    <!-- Lista Barre di Progresso -->
+                    <div id="goals-bars-list" class="space-y-3">
+                        <!-- Popolato via JS -->
+                    </div>
+                </div>
+
+                <!-- VISTA B: ATTIVITÀ PINNATE E RICORRENTI -->
+                <div id="obiettivi-view-pinned" class="hidden space-y-4">
+                    <div class="flex items-center justify-between px-1">
+                        <div>
+                            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Attività Pinnate</h3>
+                            <p class="text-[11px] text-slate-400">Ricorrenze settimanali o ogni X giorni</p>
+                        </div>
+                        <button onclick="openPinnedModal()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm active:scale-95 transition-all">
+                            + Nuova pinnata
+                        </button>
+                    </div>
+
+                    <div id="pinned-full-list" class="space-y-3">
+                        <!-- Popolato via JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- TAB 4: STATISTICHE                         -->
+            <!-- ========================================== -->
+            <section id="tab-statistiche" class="hidden space-y-4">
+                <div class="grid grid-cols-4 gap-1.5 bg-slate-200/70 dark:bg-slate-800 p-1 rounded-2xl">
+                    <button onclick="setStatsPeriod('today')" data-period="today" class="stats-period-btn py-2 rounded-xl text-xs font-semibold transition-all">Oggi</button>
+                    <button onclick="setStatsPeriod('7d')" data-period="7d" class="stats-period-btn py-2 rounded-xl text-xs font-semibold transition-all">7 giorni</button>
+                    <button onclick="setStatsPeriod('30d')" data-period="30d" class="stats-period-btn py-2 rounded-xl text-xs font-semibold transition-all">30 giorni</button>
+                    <button onclick="setStatsPeriod('all')" data-period="all" class="stats-period-btn py-2 rounded-xl text-xs font-semibold transition-all">Tutto</button>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-3 shadow-sm">
+                        <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Totale</p>
+                        <p id="stat-total" class="text-base font-bold mt-1 truncate">0h 00m</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-3 shadow-sm">
+                        <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Media/g</p>
+                        <p id="stat-avg" class="text-base font-bold mt-1 truncate">0h 00m</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-3 shadow-sm">
+                        <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Top Cat.</p>
+                        <p id="stat-top" class="text-base font-bold mt-1 truncate">—</p>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 shadow-sm">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Distribuzione per Categoria</h3>
+                    <div class="relative h-56 w-full flex items-center justify-center">
+                        <canvas id="doughnut-chart"></canvas>
+                        <p id="doughnut-empty" class="hidden text-sm text-slate-400 dark:text-slate-500">Nessun dato nel periodo</p>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 shadow-sm">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Andamento Ultimi 7 Giorni (ore)</h3>
+                    <div class="relative h-48 w-full">
+                        <canvas id="bar-chart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dettaglio Categorie</h3>
+                        <span class="text-[10px] text-slate-400">Tocca per sottocategorie</span>
+                    </div>
+                    <div id="stats-breakdown" class="space-y-3"></div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- TAB 5: IMPOSTAZIONI                        -->
+            <!-- ========================================== -->
+            <section id="tab-impostazioni" class="hidden space-y-4">
+
+                <!-- CARD CHIAVE API GEMINI -->
+                <div id="api-key-card" class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold flex items-center gap-1.5">🔑 Chiave API Gemini</h3>
+                        <span id="api-key-status-badge" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300">Nessuna chiave salvata</span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                        Necessaria per l'<strong>Inserimento Vocale AI</strong> quando usi l'app da GitHub Pages.
+                        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 font-semibold underline">Ottienila gratis su Google AI Studio ↗</a>
+                    </p>
+
+                    <div class="relative flex items-center">
+                        <input type="password" id="gemini-api-key-input" placeholder="Incolla la tua API Key (AIza...)" autocomplete="off" class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button type="button" onclick="toggleApiKeyVisibility()" aria-label="Mostra o nascondi chiave" class="absolute right-2.5 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                            <svg id="api-eye-open" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                            <svg id="api-eye-closed" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" /></svg>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="saveApiKey()" class="py-2.5 px-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold active:scale-95 transition-all">Salva chiave</button>
+                        <button type="button" id="api-test-btn" onclick="testApiKeyConnection()" class="py-2.5 px-2 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-xs font-bold active:scale-95 transition-all">Testa</button>
+                        <button type="button" onclick="removeApiKey()" class="py-2.5 px-2 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-xs font-bold active:scale-95 transition-all">Rimuovi</button>
+                    </div>
+
+                    <div id="api-key-test-result" class="hidden text-xs font-semibold px-3 py-2 rounded-xl"></div>
+
+                    <p class="text-[11px] text-slate-400 dark:text-slate-500">
+                        🔒 Salvata solo sul tuo telefono, mai inclusa nei backup JSON.
+                    </p>
+                </div>
+
+                <!-- BANNER INSTALLAZIONE PWA (visibile solo se beforeinstallprompt è attivo) -->
+                <div id="pwa-install-card" class="hidden bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/40 dark:to-indigo-950/40 border border-blue-200 dark:border-blue-800/60 rounded-2xl p-4 flex items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-blue-900 dark:text-blue-200">Installa TimeTrack</h3>
+                        <p class="text-xs text-blue-700/80 dark:text-blue-300/80">Aggiungi l'icona alla schermata Home</p>
+                    </div>
+                    <button type="button" onclick="triggerPwaInstall()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm shrink-0 active:scale-95 transition-all">
+                        Installa App
+                    </button>
+                </div>
+
+                <!-- Tema Scuro -->
+                <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 shadow-sm flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-bold">Tema Scuro</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Riduce l'affaticamento visivo</p>
+                    </div>
+                    <button id="settings-theme-toggle" onclick="toggleTheme()" class="w-12 h-7 rounded-full bg-slate-200 dark:bg-blue-600 p-1 transition-colors flex items-center">
+                        <div class="w-5 h-5 rounded-full bg-white shadow-sm transform transition-transform dark:translate-x-5"></div>
+                    </button>
+                </div>
+
+                <!-- Gestione Categorie e Sottocategorie -->
+                <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 shadow-sm space-y-4">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Categorie e Sottocategorie</h3>
+                    
+                    <div class="grid grid-cols-12 gap-2">
+                        <input type="text" id="new-cat-emoji" placeholder="🎯" maxlength="2" class="col-span-2 px-2 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-center text-base focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <input type="text" id="new-cat-name" placeholder="Nuova categoria..." class="col-span-6 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <input type="color" id="new-cat-color" value="#0ea5e9" class="col-span-2 h-[42px] w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-1 cursor-pointer">
+                        <button onclick="addCustomCategory()" class="col-span-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-lg active:scale-95 transition-all flex items-center justify-center">+</button>
+                    </div>
+
+                    <div id="settings-category-list" class="divide-y divide-slate-100 dark:divide-slate-700/60"></div>
+                </div>
+
+                <!-- Esportazione e Backup -->
+                <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 shadow-sm space-y-3">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Esportazione e Backup</h3>
+                    <button onclick="exportCSV()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+                        Esporta CSV (Excel)
+                    </button>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button onclick="exportJSON()" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-sm font-semibold active:scale-95 transition-all">Backup JSON</button>
+                        <label class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-sm font-semibold text-center cursor-pointer active:scale-95 transition-all">
+                            Ripristina JSON
+                            <input type="file" id="import-json-input" accept=".json" onchange="importJSON(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Dati Demo e Reset -->
+                <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 shadow-sm space-y-2.5">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Gestione Dati</h3>
+                    <button onclick="loadDemoData()" class="w-full py-2.5 px-4 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-semibold text-sm hover:bg-blue-100 dark:hover:bg-blue-900/40 active:scale-[0.98] transition-all">
+                        Carica dati di esempio
+                    </button>
+                    <button onclick="openConfirmModal('Cancella tutti i dati', 'Sei sicuro di voler eliminare tutte le attività registrate? Questa azione non può essere annullata.', clearAllData)" class="w-full py-2.5 px-4 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 font-semibold text-sm hover:bg-red-100 dark:hover:bg-red-900/40 active:scale-[0.98] transition-all">
+                        Cancella tutti i dati
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- Barra di Navigazione Inferiore (5 Tab + Safe Area) -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-1.5 pt-2 safe-bottom-nav grid grid-cols-5 gap-0.5">
+            <button onclick="switchTab('registra')" data-tab="registra" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                <span class="text-[10px] font-semibold">Registra</span>
+            </button>
+            <button onclick="switchTab('diario')" data-tab="diario" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" /></svg>
+                <span class="text-[10px] font-semibold">Diario</span>
+            </button>
+            <button onclick="switchTab('obiettivi')" data-tab="obiettivi" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" /></svg>
+                <span class="text-[10px] font-semibold">Obiettivi</span>
+            </button>
+            <button onclick="switchTab('statistiche')" data-tab="statistiche" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 107.5 7.5h-7.5V6z" /><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0013.5 3v7.5z" /></svg>
+                <span class="text-[10px] font-semibold">Statistiche</span>
+            </button>
+            <button onclick="switchTab('impostazioni')" data-tab="impostazioni" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                <span class="text-[10px] font-semibold">Impostaz.</span>
+            </button>
+        </nav>
+
+        <!-- ========================================== -->
+        <!-- MODALE MODIFICA ATTIVITÀ                   -->
+        <!-- ========================================== -->
+        <div id="edit-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+            <div class="w-full max-w-[440px] bg-white dark:bg-slate-800 rounded-3xl p-5 shadow-2xl space-y-3.5 border border-slate-200 dark:border-slate-700">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-bold">Modifica attività</h3>
+                    <button onclick="closeEditModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">✕</button>
+                </div>
+                <input type="hidden" id="edit-entry-id">
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Categoria</label>
+                    <select id="edit-entry-category" onchange="populateEditSubcategories()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Sottocategoria</label>
+                    <select id="edit-entry-subcategory" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Data</label>
+                    <input type="date" id="edit-entry-date" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ore</label>
+                        <input type="number" id="edit-entry-hours" min="0" max="24" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Minuti</label>
+                        <input type="number" id="edit-entry-minutes" min="0" max="59" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Note</label>
+                    <input type="text" id="edit-entry-note" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                    <button onclick="closeEditModal()" class="py-3 rounded-xl bg-slate-100 dark:bg-slate-700 font-semibold text-sm">Annulla</button>
+                    <button onclick="saveEditedEntry()" class="py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm">Salva modifiche</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- MODALE MODIFICA OBIETTIVI                  -->
+        <!-- ========================================== -->
+        <div id="goals-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+            <div class="w-full max-w-[450px] max-h-[85vh] bg-white dark:bg-slate-800 rounded-3xl p-5 shadow-2xl flex flex-col border border-slate-200 dark:border-slate-700">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700">
+                    <div>
+                        <h3 class="text-base font-bold">Personalizza Obiettivi</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Imposta ore e minuti giornalieri e settimanali</p>
+                    </div>
+                    <button onclick="closeGoalsModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">✕</button>
+                </div>
+                <div id="goals-modal-list" class="flex-1 overflow-y-auto py-3 space-y-3 pr-1">
+                    <!-- Popolato via JS -->
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-700">
+                    <button onclick="closeGoalsModal()" class="py-3 rounded-xl bg-slate-100 dark:bg-slate-700 font-semibold text-sm">Annulla</button>
+                    <button onclick="saveGoalsFromModal()" class="py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm">Salva obiettivi</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- MODALE CREA / MODIFICA ATTIVITÀ PINNATA    -->
+        <!-- ========================================== -->
+        <div id="pinned-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+            <div class="w-full max-w-[450px] max-h-[88vh] bg-white dark:bg-slate-800 rounded-3xl p-5 shadow-2xl flex flex-col border border-slate-200 dark:border-slate-700">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700">
+                    <h3 id="pinned-modal-title" class="text-base font-bold">Nuova attività pinnata</h3>
+                    <button onclick="closePinnedModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">✕</button>
+                </div>
+
+                <div class="flex-1 overflow-y-auto py-3 space-y-3.5 pr-1">
+                    <input type="hidden" id="pinned-edit-id">
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Titolo</label>
+                        <input type="text" id="pinned-title" placeholder="Es. Allenamento Padel, Tagliare i capelli..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Categoria</label>
+                            <select id="pinned-category" onchange="populatePinnedSubcategories()" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Sottocategoria</label>
+                            <select id="pinned-subcategory" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Durata (minuti)</label>
+                            <input type="number" id="pinned-duration" min="5" max="720" value="60" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Orario preferito (opz.)</label>
+                            <input type="time" id="pinned-time" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+
+                    <!-- Tipo di Ricorrenza -->
+                    <div class="space-y-2">
+                        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400">Tipo di ricorrenza</label>
+                        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+                            <button type="button" id="pinned-type-weekly" onclick="setPinnedRecurrenceType('weekly')" class="py-2 rounded-lg text-xs font-bold transition-all">Giorni settimana</button>
+                            <button type="button" id="pinned-type-interval" onclick="setPinnedRecurrenceType('interval')" class="py-2 rounded-lg text-xs font-bold transition-all">Ogni X giorni</button>
+                        </div>
+                    </div>
+
+                    <!-- Sezione Weekly -->
+                    <div id="pinned-weekly-section" class="space-y-1.5">
+                        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400">Seleziona i giorni</label>
+                        <div class="grid grid-cols-7 gap-1" id="pinned-weekdays-grid"></div>
+                    </div>
+
+                    <!-- Sezione Interval -->
+                    <div id="pinned-interval-section" class="hidden space-y-2">
+                        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400">Ripeti ogni (giorni)</label>
+                        <input type="number" id="pinned-interval-days" min="1" max="365" value="14" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="setPinnedIntervalPreset(7)" class="flex-1 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-600">7g</button>
+                            <button type="button" onclick="setPinnedIntervalPreset(14)" class="flex-1 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-600">14g</button>
+                            <button type="button" onclick="setPinnedIntervalPreset(30)" class="flex-1 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-600">30g</button>
+                            <button type="button" onclick="setPinnedIntervalPreset(50)" class="flex-1 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-600">50g</button>
+                        </div>
+                    </div>
+
+                    <!-- Data ultima volta eseguita -->
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ultima volta eseguita (per allineare la scadenza)</label>
+                        <input type="date" id="pinned-last-done" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-700">
+                    <button onclick="closePinnedModal()" class="py-3 rounded-xl bg-slate-100 dark:bg-slate-700 font-semibold text-sm">Annulla</button>
+                    <button onclick="savePinnedFromModal()" class="py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm">Salva pinnata</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- MODALE CONFERMA PERSONALIZZATO             -->
+        <!-- ========================================== -->
+        <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="w-full max-w-[360px] bg-white dark:bg-slate-800 rounded-3xl p-5 shadow-2xl space-y-4 border border-slate-200 dark:border-slate-700">
+                <h3 id="confirm-title" class="text-lg font-bold">Conferma</h3>
+                <p id="confirm-message" class="text-sm text-slate-600 dark:text-slate-300"></p>
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                    <button onclick="closeConfirmModal()" class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 font-semibold text-sm">Annulla</button>
+                    <button id="confirm-action-btn" class="py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm">Conferma</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOAST NOTIFICHE -->
+        <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+            <div class="bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-4 py-2.5 rounded-2xl shadow-xl text-sm font-semibold flex items-center gap-3 whitespace-nowrap pointer-events-auto">
+                <span id="toast-message"></span>
+                <button id="toast-undo-btn" type="button" onclick="triggerToastUndo()" class="hidden px-2 py-0.5 rounded-lg bg-blue-500 text-white text-xs font-bold hover:bg-blue-400 transition-colors">Annulla</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- LOGICA JAVASCRIPT APPLICAZIONE             -->
+    <!-- ========================================== -->
+    <script>
+        // ==========================================
+        // 1. CONFIGURAZIONE PWA (MANIFEST DINAMICO)
+        // ==========================================
+        const PWA_ICON_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Ccircle cx='256' cy='256' r='152' fill='none' stroke='%23ffffff' stroke-width='32'/%3E%3Cpath d='M256 156v100l72 44' fill='none' stroke='%23ffffff' stroke-width='32' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
+        let deferredInstallPrompt = null;
+
+        function initPwaManifest() {
+            try {
+                const isDark = document.documentElement.classList.contains('dark');
+                const manifest = {
+                    name: "TimeTrack — Monitoraggio Tempo",
+                    short_name: "TimeTrack",
+                    start_url: ".",
+                    display: "standalone",
+                    orientation: "portrait",
+                    background_color: isDark ? "#0f172a" : "#f8fafc",
+                    theme_color: isDark ? "#0f172a" : "#2563eb",
+                    icons: [
+                        { src: PWA_ICON_SVG, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+                        { src: PWA_ICON_SVG, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+                    ]
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const manifestUrl = URL.createObjectURL(blob);
+                const link = document.getElementById('pwa-manifest-link');
+                if (link) link.setAttribute('href', manifestUrl);
+            } catch (e) {
+                console.debug('Manifest init skipped:', e);
+            }
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const card = document.getElementById('pwa-install-card');
+            if (card) card.classList.remove('hidden');
+        });
+
+        async function triggerPwaInstall() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            const { outcome } = await deferredInstallPrompt.userChoice;
+            if (outcome === 'accepted') {
+                document.getElementById('pwa-install-card')?.classList.add('hidden');
+                showToast('TimeTrack installata ✓');
+            }
+            deferredInstallPrompt = null;
+        }
+
+        // ==========================================
+        // 2. STATO E CATEGORIE PRECONFIGURATE
+        // ==========================================
+        const STORAGE_KEYS = {
+            CATEGORIES: 'timetrack_categories_v2',
+            ENTRIES: 'timetrack_entries_v2',
+            PINNED: 'timetrack_pinned_v1',
+            THEME: 'timetrack_theme_v1',
+            TIMER: 'timetrack_timer_v1',
+            AUTO_INSERT: 'timetrack_voice_auto_v1',
+            GEMINI_API_KEY: 'timetrack_gemini_api_key'
+        };
+
+        const DEFAULT_CATEGORIES = [
+            {
+                id: 'lavoro',
+                name: 'Lavoro',
+                emoji: '💼',
+                color: '#2563eb',
+                subcategories: ['Attività clinica / operativa', 'Ricerca, studio e aggiornamento', 'Riunioni e congressi', 'Burocrazia, email e organizzazione'],
+                dailyGoal: 456,   // 7h 36m
+                weeklyGoal: 2280  // 38h
+            },
+            {
+                id: 'cura_persona',
+                name: 'Cura della persona',
+                emoji: '🧘',
+                color: '#14b8a6',
+                subcategories: ['Igiene e routine', 'Pasti', 'Salute e visite', 'Relax / decompressione'],
+                dailyGoal: 120,   // 2h
+                weeklyGoal: 840   // 14h
+            },
+            {
+                id: 'cura_casa',
+                name: 'Cura della casa',
+                emoji: '🏠',
+                color: '#f59e0b',
+                subcategories: ['Pulizie e riordino', 'Cucina e preparazione pasti', 'Spesa', 'Manutenzione e fai-da-te'],
+                dailyGoal: 60,    // 1h
+                weeklyGoal: 420   // 7h
+            },
+            {
+                id: 'padel',
+                name: 'Padel',
+                emoji: '🎾',
+                color: '#84cc16',
+                subcategories: ['Partita', 'Lezione / Allenamento', 'Preparazione / Post-partita'],
+                dailyGoal: 0,     // Non obbligatorio ogni giorno
+                weeklyGoal: 180   // 3h
+            },
+            {
+                id: 'intrattenimento',
+                name: 'Intrattenimento & Media',
+                emoji: '📺',
+                color: '#8b5cf6',
+                subcategories: ['Anime', 'Serie TV e Film', 'YouTube / Podcast', 'Social e navigazione'],
+                dailyGoal: 90,    // 1h 30m
+                weeklyGoal: 630   // 10h 30m
+            },
+            {
+                id: 'hobby',
+                name: 'Hobby & Progetti personali',
+                emoji: '🎲',
+                color: '#6366f1',
+                subcategories: ['Giochi', 'Lettura', 'Progetti personali / Tech'],
+                dailyGoal: 45,    // 45m
+                weeklyGoal: 300   // 5h
+            },
+            {
+                id: 'sociale',
+                name: 'Vita sociale & Famiglia',
+                emoji: '👥',
+                color: '#ec4899',
+                subcategories: ['Famiglia', 'Amici e uscite', 'Chiamate / Messaggi'],
+                dailyGoal: 60,    // 1h
+                weeklyGoal: 600   // 10h
+            },
+            {
+                id: 'spostamenti',
+                name: 'Spostamenti & Viaggi',
+                emoji: '🚗',
+                color: '#f97316',
+                subcategories: ['Commissioni fuori casa', 'Viaggi / Trasferte'],
+                dailyGoal: 30,    // 30m
+                weeklyGoal: 210   // 3h 30m
+            },
+            {
+                id: 'gestione',
+                name: 'Gestione personale & Finanze',
+                emoji: '📋',
+                color: '#64748b',
+                subcategories: ['Burocrazia e documenti', 'Conti, spese e acquisti', 'Pianificazione'],
+                dailyGoal: 20,    // 20m
+                weeklyGoal: 120   // 2h
+            },
+            {
+                id: 'sonno',
+                name: 'Sonno',
+                emoji: '😴',
+                color: '#1e3a8a',
+                subcategories: ['Sonno notturno', 'Riposino'],
+                dailyGoal: 450,   // 7h 30m
+                weeklyGoal: 3150  // 52h 30m
+            }
+        ];
+
+        let state = {
+            activeTab: 'registra',
+            categories: [],
+            entries: [],
+            pinned: [],
+            selectedCategoryId: null,
+            selectedSubcategory: '',
+            inputMode: 'range',
+            diaryDate: getTodayISO(),
+            obiettiviSubTab: 'goals',
+            goalsMode: 'day',
+            goalsDate: getTodayISO(),
+            statsPeriod: '7d',
+            expandedStatCats: {},
+            timer: { isRunning: false, startTimeMs: null },
+            voiceAutoInsert: true
+        };
+
+        let timerInterval = null;
+        let doughnutChartInstance = null;
+        let barChartInstance = null;
+        let pendingConfirmCallback = null;
+        let toastUndoCallback = null;
+        let modalPinnedType = 'weekly';
+        let modalPinnedWeekdays = [1, 4];
+
+        // Stato registrazione audio
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let mediaStream = null;
+        let recTimerInterval = null;
+        let recStartTimeMs = 0;
+        let audioCtx = null;
+        let analyserNode = null;
+        let barAnimFrame = null;
+        let isRecordingCancelled = false;
+        let pendingVoiceActivities = [];
+        let lastVoiceTranscript = '';
+
+        // ==========================================
+        // 3. UTILITY DATE E FORMATTAZIONE
+        // ==========================================
+        function pad2(n) { return String(n).padStart(2, '0'); }
+
+        function getTodayISO() {
+            const d = new Date();
+            return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+        }
+
+        function shiftISODate(iso, deltaDays) {
+            const [y, m, d] = iso.split('-').map(Number);
+            const dt = new Date(y, m - 1, d + deltaDays);
+            return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
+        }
+
+        function getWeekBounds(isoDate) {
+            const [y, m, d] = isoDate.split('-').map(Number);
+            const dt = new Date(y, m - 1, d);
+            const day = dt.getDay();
+            const diffToMonday = day === 0 ? -6 : 1 - day;
+            const mon = new Date(y, m - 1, d + diffToMonday);
+            const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+            return {
+                start: `${mon.getFullYear()}-${pad2(mon.getMonth() + 1)}-${pad2(mon.getDate())}`,
+                end: `${sun.getFullYear()}-${pad2(sun.getMonth() + 1)}-${pad2(sun.getDate())}`,
+                label: `${mon.getDate()} ${mon.toLocaleDateString('it-IT', { month: 'short' })} – ${sun.getDate()} ${sun.toLocaleDateString('it-IT', { month: 'short' })}`
+            };
+        }
+
+        function getCurrentTimeHHMM(offsetMinutes = 0) {
+            const d = new Date(Date.now() + offsetMinutes * 60000);
+            return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+        }
+
+        function formatMinutes(totalMin) {
+            const m = Math.max(0, Math.round(totalMin));
+            const h = Math.floor(m / 60);
+            const rem = m % 60;
+            if (h === 0) return `${rem}m`;
+            return `${h}h ${pad2(rem)}m`;
+        }
+
+        function escapeHTML(str) {
+            return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+        }
+
+        function getCategoryById(id) {
+            return state.categories.find(c => c.id === id) || { id: 'other', name: 'Altro', emoji: '📌', color: '#64748b', subcategories: [], dailyGoal: 0, weeklyGoal: 0 };
+        }
+
+        function showToast(msg, undoCallback = null) {
+            const toast = document.getElementById('toast');
+            const undoBtn = document.getElementById('toast-undo-btn');
+            document.getElementById('toast-message').textContent = msg;
+            toastUndoCallback = undoCallback;
+            undoBtn.classList.toggle('hidden', !undoCallback);
+
+            toast.classList.remove('opacity-0', '-translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toastUndoCallback = null;
+            }, undoCallback ? 4500 : 2400);
+        }
+
+        function triggerToastUndo() {
+            if (toastUndoCallback) {
+                const fn = toastUndoCallback;
+                toastUndoCallback = null;
+                fn();
+                const toast = document.getElementById('toast');
+                toast.classList.add('opacity-0', '-translate-y-2');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }
+        }
+
+        function getDefaultPinned() {
+            const today = getTodayISO();
+            return [
+                {
+                    id: 'pin_padel',
+                    title: 'Allenamento Padel',
+                    categoryId: 'padel',
+                    subcategory: 'Lezione / Allenamento',
+                    durationMinutes: 60,
+                    preferredTime: '18:00',
+                    recurrenceType: 'weekly',
+                    weekdays: [1, 4],
+                    intervalDays: 7,
+                    lastDoneDate: ''
+                },
+                {
+                    id: 'pin_barba',
+                    title: 'Fare la barba',
+                    categoryId: 'cura_persona',
+                    subcategory: 'Igiene e routine',
+                    durationMinutes: 15,
+                    preferredTime: '',
+                    recurrenceType: 'interval',
+                    weekdays: [],
+                    intervalDays: 14,
+                    lastDoneDate: shiftISODate(today, -12)
+                },
+                {
+                    id: 'pin_capelli',
+                    title: 'Tagliare i capelli',
+                    categoryId: 'cura_persona',
+                    subcategory: 'Igiene e routine',
+                    durationMinutes: 45,
+                    preferredTime: '',
+                    recurrenceType: 'interval',
+                    weekdays: [],
+                    intervalDays: 50,
+                    lastDoneDate: shiftISODate(today, -35)
+                }
+            ];
+        }
+
+        // ==========================================
+        // 4. PERSISTENZA LOCALSTORAGE & API KEY
+        // ==========================================
+        function getSavedApiKey() {
+            return (localStorage.getItem(STORAGE_KEYS.GEMINI_API_KEY) || '').trim();
+        }
+
+        function renderApiKeyStatus() {
+            const key = getSavedApiKey();
+            const badge = document.getElementById('api-key-status-badge');
+            const input = document.getElementById('gemini-api-key-input');
+            if (input && document.activeElement !== input) {
+                input.value = key;
+            }
+            if (badge) {
+                if (key) {
+                    badge.textContent = 'Chiave configurata ✓';
+                    badge.className = 'px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300';
+                } else {
+                    badge.textContent = 'Nessuna chiave salvata';
+                    badge.className = 'px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300';
+                }
+            }
+            // Nascondi eventuale banner di avviso nella card vocale se ora la chiave c'è
+            if (key) {
+                document.getElementById('voice-nokey-banner')?.classList.add('hidden');
+            }
+        }
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('gemini-api-key-input');
+            const isPass = input.type === 'password';
+            input.type = isPass ? 'text' : 'password';
+            document.getElementById('api-eye-open').classList.toggle('hidden', isPass);
+            document.getElementById('api-eye-closed').classList.toggle('hidden', !isPass);
+        }
+
+        function saveApiKey() {
+            const val = document.getElementById('gemini-api-key-input').value.trim();
+            if (!val) {
+                showToast('Inserisci una chiave API valida');
+                return;
+            }
+            localStorage.setItem(STORAGE_KEYS.GEMINI_API_KEY, val);
+            renderApiKeyStatus();
+            document.getElementById('api-key-test-result').classList.add('hidden');
+            showToast('Chiave API salvata ✓');
+        }
+
+        function removeApiKey() {
+            localStorage.removeItem(STORAGE_KEYS.GEMINI_API_KEY);
+            document.getElementById('gemini-api-key-input').value = '';
+            document.getElementById('api-key-test-result').classList.add('hidden');
+            renderApiKeyStatus();
+            showToast('Chiave API rimossa');
+        }
+
+        async function testApiKeyConnection() {
+            const inputVal = document.getElementById('gemini-api-key-input').value.trim();
+            const key = inputVal || getSavedApiKey();
+            const resBox = document.getElementById('api-key-test-result');
+            const btn = document.getElementById('api-test-btn');
+
+            if (!key) {
+                resBox.textContent = 'Inserisci prima una chiave API da testare.';
+                resBox.className = 'text-xs font-semibold px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300';
+                resBox.classList.remove('hidden');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Test...';
+            resBox.classList.add('hidden');
+
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`;
+                const resp = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: 'Rispondi solo: OK' }] }],
+                        generationConfig: { maxOutputTokens: 8 }
+                    })
+                });
+
+                if (resp.ok) {
+                    if (inputVal && inputVal !== getSavedApiKey()) {
+                        localStorage.setItem(STORAGE_KEYS.GEMINI_API_KEY, inputVal);
+                        renderApiKeyStatus();
+                    }
+                    resBox.textContent = '✓ Connessione riuscita! Gemini 3.5 Flash-Lite è pronto.';
+                    resBox.className = 'text-xs font-semibold px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300';
+                } else {
+                    const errData = await resp.json().catch(() => ({}));
+                    const errMsg = errData?.error?.message || `Errore HTTP ${resp.status}`;
+                    resBox.textContent = `✕ Test fallito: ${errMsg}`;
+                    resBox.className = 'text-xs font-semibold px-3 py-2 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300';
+                }
+            } catch (err) {
+                resBox.textContent = '✕ Errore di rete durante la verifica.';
+                resBox.className = 'text-xs font-semibold px-3 py-2 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300';
+            } finally {
+                resBox.classList.remove('hidden');
+                btn.disabled = false;
+                btn.textContent = 'Testa';
+            }
+        }
+
+        function goToApiKeySettings() {
+            switchTab('impostazioni');
+            setTimeout(() => {
+                const input = document.getElementById('gemini-api-key-input');
+                if (input) {
+                    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    input.focus();
+                }
+            }, 120);
+        }
+
+        function loadState() {
+            try {
+                const savedCats = localStorage.getItem(STORAGE_KEYS.CATEGORIES);
+                state.categories = savedCats ? JSON.parse(savedCats) : JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+
+                const savedEntries = localStorage.getItem(STORAGE_KEYS.ENTRIES);
+                state.entries = savedEntries ? JSON.parse(savedEntries) : [];
+
+                const savedPinned = localStorage.getItem(STORAGE_KEYS.PINNED);
+                state.pinned = savedPinned ? JSON.parse(savedPinned) : getDefaultPinned();
+
+                const savedTimer = localStorage.getItem(STORAGE_KEYS.TIMER);
+                if (savedTimer) state.timer = JSON.parse(savedTimer);
+
+                const savedAuto = localStorage.getItem(STORAGE_KEYS.AUTO_INSERT);
+                state.voiceAutoInsert = savedAuto === null ? true : savedAuto === 'true';
+
+                state.selectedCategoryId = state.categories[0]?.id || null;
+                state.selectedSubcategory = '';
+
+                const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+                const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                applyTheme(savedTheme ? savedTheme === 'dark' : prefersDark);
+            } catch (e) {
+                state.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+                state.entries = [];
+                state.pinned = getDefaultPinned();
+                state.selectedCategoryId = state.categories[0].id;
+            }
+        }
+
+        function saveCategories() { localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(state.categories)); }
+        function saveEntries() { localStorage.setItem(STORAGE_KEYS.ENTRIES, JSON.stringify(state.entries)); }
+        function savePinned() { localStorage.setItem(STORAGE_KEYS.PINNED, JSON.stringify(state.pinned)); }
+        function saveTimerState() { localStorage.setItem(STORAGE_KEYS.TIMER, JSON.stringify(state.timer)); }
+
+        // ==========================================
+        // 5. TEMA E NAVIGAZIONE
+        // ==========================================
+        function applyTheme(isDark) {
+            document.documentElement.classList.toggle('dark', isDark);
+            localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+
+            const sun = document.getElementById('theme-icon-sun');
+            const moon = document.getElementById('theme-icon-moon');
+            if (sun && moon) {
+                sun.classList.toggle('hidden', !isDark);
+                moon.classList.toggle('hidden', isDark);
+            }
+
+            // Aggiorna theme-color per barra di stato Android Chrome
+            const metaTheme = document.getElementById('meta-theme-color');
+            if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0f172a' : '#ffffff');
+
+            initPwaManifest();
+            if (state.activeTab === 'statistiche') renderStats();
+        }
+
+        function toggleTheme() {
+            applyTheme(!document.documentElement.classList.contains('dark'));
+        }
+
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            const tabs = ['registra', 'diario', 'obiettivi', 'statistiche', 'impostazioni'];
+            const subtitles = {
+                registra: 'Registra attività',
+                diario: 'Diario giornaliero',
+                obiettivi: 'Obiettivi e Pinnate',
+                statistiche: 'Statistiche e grafici',
+                impostazioni: 'Impostazioni e API'
+            };
+
+            tabs.forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+            });
+
+            document.getElementById('header-subtitle').textContent = subtitles[tabName] || '';
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const active = btn.dataset.tab === tabName;
+                btn.classList.toggle('text-blue-600', active);
+                btn.classList.toggle('dark:text-blue-400', active);
+                btn.classList.toggle('bg-blue-50', active);
+                btn.classList.toggle('dark:bg-blue-950/50', active);
+                btn.classList.toggle('text-slate-500', !active);
+                btn.classList.toggle('dark:text-slate-400', !active);
+            });
+
+            if (tabName === 'registra') {
+                renderMiniGoalsWidget();
+                renderPinnedQuickCard();
+            }
+            if (tabName === 'diario') renderDiary();
+            if (tabName === 'obiettivi') renderObiettiviSection();
+            if (tabName === 'statistiche') renderStats();
+            if (tabName === 'impostazioni') {
+                renderApiKeyStatus();
+                renderSettingsCategories();
+            }
+        }
+
+        function openPinnedView() {
+            state.obiettiviSubTab = 'pinned';
+            switchTab('obiettivi');
+        }
+
+        function setObiettiviSubTab(sub) {
+            state.obiettiviSubTab = sub;
+            renderObiettiviSection();
+        }
+
+        function renderObiettiviSection() {
+            const isGoals = state.obiettiviSubTab === 'goals';
+            document.getElementById('obiettivi-view-goals').classList.toggle('hidden', !isGoals);
+            document.getElementById('obiettivi-view-pinned').classList.toggle('hidden', isGoals);
+
+            const gBtn = document.getElementById('subtab-goals-btn');
+            const pBtn = document.getElementById('subtab-pinned-btn');
+            const activeCls = ['bg-white', 'dark:bg-slate-700', 'text-blue-600', 'dark:text-blue-400', 'shadow-sm'];
+            const inactiveCls = ['text-slate-500', 'dark:text-slate-400'];
+
+            if (isGoals) {
+                gBtn.classList.add(...activeCls); gBtn.classList.remove(...inactiveCls);
+                pBtn.classList.remove(...activeCls); pBtn.classList.add(...inactiveCls);
+                renderGoalsTab();
+            } else {
+                pBtn.classList.add(...activeCls); pBtn.classList.remove(...inactiveCls);
+                gBtn.classList.remove(...activeCls); gBtn.classList.add(...inactiveCls);
+                renderPinnedFullList();
+            }
+        }
+
+        // ==========================================
+        // 6. INSERIMENTO VOCALE AI (GEMINI)
+        // ==========================================
+        function toggleVoiceAutoInsert() {
+            state.voiceAutoInsert = document.getElementById('voice-auto-insert').checked;
+            localStorage.setItem(STORAGE_KEYS.AUTO_INSERT, String(state.voiceAutoInsert));
+        }
+
+        function setVoiceUIState(uiState) {
+            document.getElementById('voice-state-idle').classList.toggle('hidden', uiState !== 'idle');
+            document.getElementById('voice-state-recording').classList.toggle('hidden', uiState !== 'recording');
+            document.getElementById('voice-state-loading').classList.toggle('hidden', uiState !== 'loading');
+        }
+
+        function showVoiceError(msg) {
+            document.getElementById('voice-error-text').textContent = msg;
+            document.getElementById('voice-error-box').classList.remove('hidden');
+        }
+
+        function hideVoiceError() {
+            document.getElementById('voice-error-box').classList.add('hidden');
+        }
+
+        async function startVoiceRecording() {
+            hideVoiceError();
+            document.getElementById('voice-result-container').classList.add('hidden');
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showVoiceError('Il browser non supporta la registrazione microfono. Usa il campo testuale qui sotto.');
+                return;
+            }
+
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioChunks = [];
+                isRecordingCancelled = false;
+
+                const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+                    ? 'audio/webm;codecs=opus'
+                    : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+
+                mediaRecorder = mimeType ? new MediaRecorder(mediaStream, { mimeType }) : new MediaRecorder(mediaStream);
+
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data && e.data.size > 0) audioChunks.push(e.data);
+                };
+
+                mediaRecorder.onstop = async () => {
+                    cleanupAudioResources();
+                    if (isRecordingCancelled || !audioChunks.length) {
+                        setVoiceUIState('idle');
+                        return;
+                    }
+                    const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+                    await analyzeWithGemini({ audioBlob: blob });
+                };
+
+                mediaRecorder.start();
+                recStartTimeMs = Date.now();
+                setVoiceUIState('recording');
+                updateRecTimer();
+                recTimerInterval = setInterval(updateRecTimer, 250);
+                startVolumeVisualizer(mediaStream);
+            } catch (err) {
+                cleanupAudioResources();
+                setVoiceUIState('idle');
+                showVoiceError('Permesso microfono negato o non disponibile. Puoi comunque scrivere la frase qui sotto.');
+            }
+        }
+
+        function updateRecTimer() {
+            const secs = Math.floor((Date.now() - recStartTimeMs) / 1000);
+            document.getElementById('voice-rec-timer').textContent = `${pad2(Math.floor(secs / 60))}:${pad2(secs % 60)}`;
+        }
+
+        function startVolumeVisualizer(stream) {
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const src = audioCtx.createMediaStreamSource(stream);
+                analyserNode = audioCtx.createAnalyser();
+                analyserNode.fftSize = 64;
+                src.connect(analyserNode);
+
+                const dataArray = new Uint8Array(analyserNode.frequencyBinCount);
+                const bars = document.querySelectorAll('#voice-bars .voice-bar');
+
+                function animateBars() {
+                    if (!analyserNode) return;
+                    analyserNode.getByteFrequencyData(dataArray);
+                    bars.forEach((bar, i) => {
+                        const val = dataArray[i * 2] || 0;
+                        const pct = Math.max(18, Math.min(100, Math.round((val / 255) * 100)));
+                        bar.style.height = `${pct}%`;
+                    });
+                    barAnimFrame = requestAnimationFrame(animateBars);
+                }
+                animateBars();
+            } catch (e) { /* Visualizer opzionale */ }
+        }
+
+        function cleanupAudioResources() {
+            clearInterval(recTimerInterval);
+            if (barAnimFrame) cancelAnimationFrame(barAnimFrame);
+            if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+            analyserNode = null;
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(t => t.stop());
+                mediaStream = null;
+            }
+        }
+
+        function cancelVoiceRecording() {
+            isRecordingCancelled = true;
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            } else {
+                cleanupAudioResources();
+                setVoiceUIState('idle');
+            }
+        }
+
+        function stopAndAnalyzeVoice() {
+            isRecordingCancelled = false;
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+        }
+
+        async function submitNaturalText(event) {
+            event.preventDefault();
+            const input = document.getElementById('voice-text-input');
+            const text = input.value.trim();
+            if (!text) return;
+            hideVoiceError();
+            document.getElementById('voice-result-container').classList.add('hidden');
+            input.value = '';
+            await analyzeWithGemini({ textInput: text });
+        }
+
+        function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result.split(',')[1]);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        async function fetchWithBackoff(url, options, maxRetries = 3) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                const resp = await fetch(url, options);
+                if (resp.status === 429 || resp.status >= 500) {
+                    if (attempt < maxRetries) {
+                        await new Promise(r => setTimeout(r, delay));
+                        delay *= 2;
+                        continue;
+                    }
+                }
+                return resp;
+            }
+        }
+
+        async function analyzeWithGemini({ audioBlob = null, textInput = '' }) {
+            setVoiceUIState('loading');
+            document.getElementById('voice-nokey-banner').classList.add('hidden');
+
+            const userApiKey = getSavedApiKey();
+            const apiUrl = userApiKey
+                ? `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(userApiKey)}`
+                : `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=`;
+
+            const now = new Date();
+            const todayISO = getTodayISO();
+            const currentHHMM = getCurrentTimeHHMM(0);
+            const catListDesc = state.categories.map(c =>
+                `- id: "${c.id}", nome: "${c.name}", sottocategorie: [${(c.subcategories || []).map(s => `"${s}"`).join(', ')}]`
+            ).join('\n');
+
+            const systemPrompt = `Sei l'assistente di TimeTrack per registrare attività giornaliere in italiano.
+Data attuale: ${todayISO} (${now.toLocaleDateString('it-IT', { weekday: 'long' })}), ora attuale: ${currentHHMM}.
+Categorie disponibili:
+${catListDesc}
+
+Istruzioni:
+1. Estrai tutte le attività menzionate nell'audio o nel testo (anche più di una).
+2. Assegna il categoryId più adatto dalla lista e, se pertinente, una delle sottocategorie esatte di quella categoria (altrimenti stringa vuota "").
+3. Calcola durationMinutes (intero > 0). Se sono indicati orari di inizio/fine, inseriscili in formato HH:MM, altrimenti stringa vuota "".
+4. Se l'utente dice "ieri", usa la data di ieri; altrimenti usa ${todayISO}.
+5. Inserisci una breve nota descrittiva in italiano.`;
+
+            const parts = [];
+            if (audioBlob) {
+                const base64Audio = await blobToBase64(audioBlob);
+                parts.push({ text: 'Trascrivi questo audio ed estrai le attività svolte secondo lo schema JSON.' });
+                parts.push({ inlineData: { mimeType: (audioBlob.type || 'audio/webm').split(';')[0], data: base64Audio } });
+            } else {
+                parts.push({ text: `Estrai le attività da questa frase: "${textInput}"` });
+            }
+
+            const payload = {
+                contents: [{ role: 'user', parts }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: 'application/json',
+                    responseSchema: {
+                        type: 'OBJECT',
+                        properties: {
+                            transcript: { type: 'STRING' },
+                            activities: {
+                                type: 'ARRAY',
+                                items: {
+                                    type: 'OBJECT',
+                                    properties: {
+                                        categoryId: { type: 'STRING' },
+                                        subcategory: { type: 'STRING' },
+                                        date: { type: 'STRING' },
+                                        startTime: { type: 'STRING' },
+                                        endTime: { type: 'STRING' },
+                                        durationMinutes: { type: 'INTEGER' },
+                                        note: { type: 'STRING' }
+                                    },
+                                    required: ['categoryId', 'date', 'durationMinutes']
+                                }
+                            }
+                        },
+                        required: ['activities']
+                    }
+                }
+            };
+
+            try {
+                const resp = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!resp.ok) {
+                    if (!userApiKey && (resp.status === 400 || resp.status === 401 || resp.status === 403)) {
+                        document.getElementById('voice-nokey-banner').classList.remove('hidden');
+                        setVoiceUIState('idle');
+                        return;
+                    }
+                    const errJson = await resp.json().catch(() => ({}));
+                    throw new Error(errJson?.error?.message || `Errore API (${resp.status})`);
+                }
+
+                const result = await resp.json();
+                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) throw new Error('Risposta vuota da Gemini.');
+
+                const parsed = JSON.parse(rawText);
+                const activities = (parsed.activities || []).filter(a => a.durationMinutes > 0).map(a => {
+                    const cat = state.categories.find(c => c.id === a.categoryId) || state.categories[0];
+                    return {
+                        id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                        categoryId: cat.id,
+                        subcategory: a.subcategory || '',
+                        date: /^\d{4}-\d{2}-\d{2}$/.test(a.date) ? a.date : todayISO,
+                        startTime: /^\d{2}:\d{2}$/.test(a.startTime) ? a.startTime : null,
+                        endTime: /^\d{2}:\d{2}$/.test(a.endTime) ? a.endTime : null,
+                        durationMinutes: Math.max(1, Math.round(Number(a.durationMinutes))),
+                        note: (a.note || '').trim(),
+                        createdAt: Date.now()
+                    };
+                });
+
+                if (!activities.length) {
+                    showVoiceError('Non ho trovato attività con una durata valida. Prova a specificare quanto tempo hai impiegato.');
+                    setVoiceUIState('idle');
+                    return;
+                }
+
+                lastVoiceTranscript = parsed.transcript || textInput;
+                if (state.voiceAutoInsert) {
+                    state.entries.unshift(...activities);
+                    saveEntries();
+                    renderMiniGoalsWidget();
+                    renderVoiceResultBox(activities, true);
+                    showToast(activities.length === 1 ? 'Attività inserita da AI ✓' : `${activities.length} attività inserite da AI ✓`);
+                } else {
+                    pendingVoiceActivities = activities;
+                    renderVoiceResultBox(activities, false);
+                }
+            } catch (err) {
+                showVoiceError(`Errore analisi AI: ${err.message}`);
+            } finally {
+                setVoiceUIState('idle');
+            }
+        }
+
+        function renderVoiceResultBox(activities, isSaved) {
+            const box = document.getElementById('voice-result-container');
+            const itemsHtml = activities.map(a => {
+                const cat = getCategoryById(a.categoryId);
+                return `
+                    <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700/70">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-base">${cat.emoji}</span>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold truncate">${escapeHTML(cat.name)}${a.subcategory ? ` › ${escapeHTML(a.subcategory)}` : ''}</p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${a.note ? escapeHTML(a.note) : a.date}${a.startTime && a.endTime ? ` · ${a.startTime}–${a.endTime}` : ''}</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold text-blue-600 dark:text-blue-400 shrink-0">${formatMinutes(a.durationMinutes)}</span>
+                    </div>
+                `;
+            }).join('');
+
+            const idsStr = activities.map(a => a.id).join(',');
+            const actionsHtml = isSaved
+                ? `<div class="flex items-center justify-between pt-1">
+                        <span class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">✓ Salvate nel Diario</span>
+                        <div class="flex gap-1.5">
+                            ${activities.length === 1 ? `<button type="button" onclick="openEditModal('${activities[0].id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-[11px] font-semibold">Modifica</button>` : ''}
+                            <button type="button" onclick="undoVoiceSaved('${idsStr}')" class="px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 text-[11px] font-semibold">Annulla</button>
+                            <button type="button" onclick="document.getElementById('voice-result-container').classList.add('hidden')" class="px-2 py-1 rounded-lg text-slate-400 text-[11px]">✕</button>
+                        </div>
+                   </div>`
+                : `<div class="grid grid-cols-2 gap-2 pt-1">
+                        <button type="button" onclick="discardPendingVoice()" class="py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">Scarta</button>
+                        <button type="button" onclick="confirmPendingVoice()" class="py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">Conferma e salva</button>
+                   </div>`;
+
+            box.innerHTML = `
+                ${lastVoiceTranscript ? `<p class="text-[11px] italic text-slate-500 dark:text-slate-400">"${escapeHTML(lastVoiceTranscript)}"</p>` : ''}
+                <div class="space-y-1.5">${itemsHtml}</div>
+                ${actionsHtml}
+            `;
+            box.classList.remove('hidden');
+        }
+
+        function undoVoiceSaved(idsStr) {
+            const ids = new Set(idsStr.split(','));
+            state.entries = state.entries.filter(e => !ids.has(e.id));
+            saveEntries();
+            renderMiniGoalsWidget();
+            document.getElementById('voice-result-container').classList.add('hidden');
+            showToast('Inserimento annullato');
+        }
+
+        function confirmPendingVoice() {
+            if (!pendingVoiceActivities.length) return;
+            state.entries.unshift(...pendingVoiceActivities);
+            saveEntries();
+            pendingVoiceActivities = [];
+            renderMiniGoalsWidget();
+            document.getElementById('voice-result-container').classList.add('hidden');
+            showToast('Attività salvate ✓');
+        }
+
+        function discardPendingVoice() {
+            pendingVoiceActivities = [];
+            document.getElementById('voice-result-container').classList.add('hidden');
+        }
+
+        // ==========================================
+        // 7. TAB REGISTRA: CATEGORIE, TIMER & FORM
+        // ==========================================
+        function initRegistraForm() {
+            document.getElementById('entry-date').value = getTodayISO();
+            document.getElementById('entry-start').value = getCurrentTimeHHMM(-60);
+            document.getElementById('entry-end').value = getCurrentTimeHHMM(0);
+            document.getElementById('voice-auto-insert').checked = state.voiceAutoInsert;
+            updateRangeDurationPreview();
+            renderCategoryGrid();
+            renderMiniGoalsWidget();
+            renderPinnedQuickCard();
+            restoreTimerUI();
+        }
+
+        function restoreTimerUI() {
+            if (state.timer.isRunning && state.timer.startTimeMs) {
+                startTimerTick();
+            } else {
+                updateTimerDisplay(0);
+            }
+        }
+
+        function toggleQuickTimer() {
+            if (!state.timer.isRunning) {
+                state.timer = { isRunning: true, startTimeMs: Date.now() };
+                saveTimerState();
+                startTimerTick();
+                showToast('Timer avviato');
+            } else {
+                const elapsedMs = Date.now() - state.timer.startTimeMs;
+                const mins = Math.max(1, Math.round(elapsedMs / 60000));
+                clearInterval(timerInterval);
+                state.timer = { isRunning: false, startTimeMs: null };
+                saveTimerState();
+                updateTimerDisplay(0);
+
+                // Precompila il form in modalità Durata diretta
+                setInputMode('duration');
+                document.getElementById('entry-hours').value = Math.floor(mins / 60);
+                document.getElementById('entry-minutes').value = mins % 60;
+                showToast(`Timer fermato: ${formatMinutes(mins)} precompilati`);
+            }
+        }
+
+        function startTimerTick() {
+            const btn = document.getElementById('timer-toggle-btn');
+            const dot = document.getElementById('timer-dot');
+            btn.textContent = 'Ferma';
+            btn.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 text-white active:scale-95 transition-all';
+            dot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse';
+
+            clearInterval(timerInterval);
+            updateTimerDisplay(Date.now() - state.timer.startTimeMs);
+            timerInterval = setInterval(() => {
+                updateTimerDisplay(Date.now() - state.timer.startTimeMs);
+            }, 1000);
+        }
+
+        function updateTimerDisplay(ms) {
+            const totalSec = Math.max(0, Math.floor(ms / 1000));
+            const h = Math.floor(totalSec / 3600);
+            const m = Math.floor((totalSec % 3600) / 60);
+            const s = totalSec % 60;
+            document.getElementById('timer-display').textContent = `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+
+            if (!state.timer.isRunning) {
+                const btn = document.getElementById('timer-toggle-btn');
+                const dot = document.getElementById('timer-dot');
+                btn.textContent = 'Avvia';
+                btn.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 active:scale-95 transition-all';
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-600';
+            }
+        }
+
+        function renderCategoryGrid() {
+            const grid = document.getElementById('category-grid');
+            grid.innerHTML = state.categories.map(cat => {
+                const selected = cat.id === state.selectedCategoryId;
+                return `
+                    <button type="button" onclick="selectCategory('${cat.id}')"
+                        class="flex items-center gap-2 p-2.5 rounded-2xl border text-left transition-all active:scale-95 ${
+                            selected
+                                ? 'bg-blue-50 dark:bg-blue-950/50 border-blue-500 ring-2 ring-blue-500/30 shadow-sm'
+                                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-slate-300'
+                        }">
+                        <span class="w-8 h-8 rounded-xl flex items-center justify-center text-lg shrink-0" style="background-color: ${cat.color}20">${cat.emoji}</span>
+                        <span class="text-xs font-semibold leading-tight line-clamp-2">${escapeHTML(cat.name)}</span>
+                    </button>
+                `;
+            }).join('');
+            renderSubcategoryPills();
+        }
+
+        function selectCategory(catId) {
+            state.selectedCategoryId = catId;
+            state.selectedSubcategory = '';
+            renderCategoryGrid();
+        }
+
+        function renderSubcategoryPills() {
+            const cat = getCategoryById(state.selectedCategoryId);
+            const section = document.getElementById('subcategory-section');
+            const container = document.getElementById('subcategory-pills');
+            const subs = cat.subcategories || [];
+
+            if (!subs.length) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            section.classList.remove('hidden');
+            container.innerHTML = subs.map(sub => {
+                const active = state.selectedSubcategory === sub;
+                return `
+                    <button type="button" onclick="selectSubcategory('${sub.replace(/'/g, "\\'")}')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all active:scale-95 ${
+                            active
+                                ? 'text-white border-transparent shadow-sm'
+                                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                        }"
+                        style="${active ? `background-color: ${cat.color}` : ''}">
+                        ${escapeHTML(sub)}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectSubcategory(sub) {
+            state.selectedSubcategory = state.selectedSubcategory === sub ? '' : sub;
+            renderSubcategoryPills();
+        }
+
+        function setInputMode(mode) {
+            state.inputMode = mode;
+            const isRange = mode === 'range';
+            document.getElementById('input-mode-range').classList.toggle('hidden', !isRange);
+            document.getElementById('input-mode-duration').classList.toggle('hidden', isRange);
+
+            const rBtn = document.getElementById('mode-range-btn');
+            const dBtn = document.getElementById('mode-duration-btn');
+            const activeCls = ['bg-white', 'dark:bg-slate-700', 'text-blue-600', 'dark:text-blue-400', 'shadow-sm'];
+            const inactiveCls = ['text-slate-500', 'dark:text-slate-400'];
+
+            if (isRange) {
+                rBtn.classList.add(...activeCls); rBtn.classList.remove(...inactiveCls);
+                dBtn.classList.remove(...activeCls); dBtn.classList.add(...inactiveCls);
+            } else {
+                dBtn.classList.add(...activeCls); dBtn.classList.remove(...inactiveCls);
+                rBtn.classList.remove(...activeCls); rBtn.classList.add(...inactiveCls);
+            }
+        }
+
+        function calcRangeMinutes(startStr, endStr) {
+            if (!startStr || !endStr) return 0;
+            const [sh, sm] = startStr.split(':').map(Number);
+            const [eh, em] = endStr.split(':').map(Number);
+            let diff = (eh * 60 + em) - (sh * 60 + sm);
+            if (diff <= 0) diff += 1440;
+            return diff;
+        }
+
+        function updateRangeDurationPreview() {
+            const s = document.getElementById('entry-start').value;
+            const e = document.getElementById('entry-end').value;
+            document.getElementById('range-duration-preview').textContent = formatMinutes(calcRangeMinutes(s, e));
+        }
+
+        function addQuickMinutes(mins) {
+            const hEl = document.getElementById('entry-hours');
+            const mEl = document.getElementById('entry-minutes');
+            const total = (parseInt(hEl.value || 0, 10) * 60) + parseInt(mEl.value || 0, 10) + mins;
+            hEl.value = Math.min(24, Math.floor(total / 60));
+            mEl.value = total % 60;
+        }
+
+        function resetQuickDuration() {
+            document.getElementById('entry-hours').value = 0;
+            document.getElementById('entry-minutes').value = 0;
+        }
+
+        function saveNewEntry() {
+            const date = document.getElementById('entry-date').value || getTodayISO();
+            const note = document.getElementById('entry-note').value.trim();
+            let durationMinutes = 0;
+            let startTime = null;
+            let endTime = null;
+
+            if (state.inputMode === 'range') {
+                startTime = document.getElementById('entry-start').value;
+                endTime = document.getElementById('entry-end').value;
+                durationMinutes = calcRangeMinutes(startTime, endTime);
+            } else {
+                const h = parseInt(document.getElementById('entry-hours').value || 0, 10);
+                const m = parseInt(document.getElementById('entry-minutes').value || 0, 10);
+                durationMinutes = h * 60 + m;
+            }
+
+            if (durationMinutes <= 0) {
+                showToast('Inserisci una durata maggiore di 0');
+                return;
+            }
+
+            const entry = {
+                id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                categoryId: state.selectedCategoryId || state.categories[0].id,
+                subcategory: state.selectedSubcategory || '',
+                date,
+                startTime,
+                endTime,
+                durationMinutes,
+                note,
+                createdAt: Date.now()
+            };
+
+            state.entries.unshift(entry);
+            saveEntries();
+            document.getElementById('entry-note').value = '';
+            renderMiniGoalsWidget();
+            showToast('Attività salvata ✓');
+        }
+
+        // ==========================================
+        // 8. TAB DIARIO
+        // ==========================================
+        function shiftDiaryDate(delta) {
+            state.diaryDate = shiftISODate(state.diaryDate, delta);
+            renderDiary();
+        }
+
+        function onDiaryDateChange() {
+            const val = document.getElementById('diary-date-picker').value;
+            if (val) state.diaryDate = val;
+            renderDiary();
+        }
+
+        function goToDiaryToday() {
+            state.diaryDate = getTodayISO();
+            renderDiary();
+        }
+
+        function renderDiary() {
+            document.getElementById('diary-date-picker').value = state.diaryDate;
+            const dayEntries = state.entries.filter(e => e.date === state.diaryDate);
+            const totalMin = dayEntries.reduce((s, e) => s + e.durationMinutes, 0);
+
+            document.getElementById('diary-day-total').textContent = formatMinutes(totalMin);
+            document.getElementById('diary-day-count').textContent = dayEntries.length;
+
+            const list = document.getElementById('diary-list');
+            if (!dayEntries.length) {
+                list.innerHTML = `
+                    <div class="bg-white dark:bg-slate-800/60 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-8 text-center space-y-1.5">
+                        <p class="text-3xl">🗓️</p>
+                        <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">Nessuna attività registrata</p>
+                        <p class="text-xs text-slate-400">Vai su Registra per aggiungere la prima voce.</p>
+                    </div>`;
+                return;
+            }
+
+            list.innerHTML = dayEntries.map(e => {
+                const cat = getCategoryById(e.categoryId);
+                return `
+                    <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-3.5 shadow-sm flex items-start justify-between gap-3">
+                        <div class="flex items-start gap-3 min-w-0">
+                            <span class="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0" style="background-color: ${cat.color}20">${cat.emoji}</span>
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <p class="text-sm font-bold truncate">${escapeHTML(cat.name)}</p>
+                                    ${e.subcategory ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">${escapeHTML(e.subcategory)}</span>` : ''}
+                                </div>
+                                ${e.note ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5 break-words">${escapeHTML(e.note)}</p>` : ''}
+                                ${e.startTime && e.endTime ? `<p class="text-[11px] text-slate-400 mt-1">🕒 ${e.startTime} – ${e.endTime}</p>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex flex-col items-end gap-1.5 shrink-0">
+                            <span class="text-sm font-bold text-blue-600 dark:text-blue-400">${formatMinutes(e.durationMinutes)}</span>
+                            <div class="flex items-center gap-1">
+                                <button onclick="openEditModal('${e.id}')" aria-label="Modifica" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-xs hover:bg-slate-200 dark:hover:bg-slate-600">✏️</button>
+                                <button onclick="openConfirmModal('Elimina attività', 'Vuoi rimuovere questa attività dal diario?', () => deleteEntry('${e.id}'))" aria-label="Elimina" class="p-1.5 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 text-xs hover:bg-red-100">🗑️</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function deleteEntry(entryId) {
+            state.entries = state.entries.filter(e => e.id !== entryId);
+            saveEntries();
+            renderDiary();
+            renderMiniGoalsWidget();
+            showToast('Attività eliminata');
+        }
+
+        // ==========================================
+        // 9. TAB OBIETTIVI (BARRE GIORNO/SETTIMANA)
+        // ==========================================
+        function setGoalsMode(mode) {
+            state.goalsMode = mode;
+            renderGoalsTab();
+        }
+
+        function shiftGoalsDate(delta) {
+            const step = state.goalsMode === 'week' ? delta * 7 : delta;
+            state.goalsDate = shiftISODate(state.goalsDate, step);
+            renderGoalsTab();
+        }
+
+        function onGoalsDateChange() {
+            const val = document.getElementById('goals-date-picker').value;
+            if (val) state.goalsDate = val;
+            renderGoalsTab();
+        }
+
+        function goToGoalsCurrent() {
+            state.goalsDate = getTodayISO();
+            renderGoalsTab();
+        }
+
+        function renderMiniGoalsWidget() {
+            const container = document.getElementById('mini-goals-bars');
+            if (!container) return;
+
+            const today = getTodayISO();
+            const week = getWeekBounds(today);
+
+            const workCat = getCategoryById('lavoro');
+            const workTarget = workCat.weeklyGoal || 2280;
+            const workDone = state.entries
+                .filter(e => e.categoryId === 'lavoro' && e.date >= week.start && e.date <= week.end)
+                .reduce((s, e) => s + e.durationMinutes, 0);
+            const workPct = Math.min(100, Math.round((workDone / workTarget) * 100));
+
+            const dayDone = state.entries
+                .filter(e => e.date === today)
+                .reduce((s, e) => s + e.durationMinutes, 0);
+            const dayPct = Math.min(100, Math.round((dayDone / 1440) * 100));
+
+            container.innerHTML = `
+                <div class="space-y-1">
+                    <div class="flex justify-between text-xs">
+                        <span class="font-semibold">💼 Lavoro settimana</span>
+                        <span class="font-bold text-blue-600 dark:text-blue-400">${formatMinutes(workDone)} / ${formatMinutes(workTarget)} (${workPct}%)</span>
+                    </div>
+                    <div class="h-2 w-full bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                        <div class="h-full rounded-full bg-blue-600 transition-all duration-500" style="width: ${workPct}%"></div>
+                    </div>
+                </div>
+                <div class="space-y-1">
+                    <div class="flex justify-between text-xs">
+                        <span class="font-semibold">⏱️ Tracciato oggi</span>
+                        <span class="font-bold text-slate-600 dark:text-slate-300">${formatMinutes(dayDone)} / 24h</span>
+                    </div>
+                    <div class="h-1.5 w-full bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                        <div class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: ${dayPct}%"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderGoalsTab() {
+            const isDay = state.goalsMode === 'day';
+            const dBtn = document.getElementById('goals-mode-day');
+            const wBtn = document.getElementById('goals-mode-week');
+            const activeCls = ['bg-white', 'dark:bg-slate-700', 'text-blue-600', 'dark:text-blue-400', 'shadow-sm'];
+            const inactiveCls = ['text-slate-500', 'dark:text-slate-400'];
+
+            if (isDay) {
+                dBtn.classList.add(...activeCls); dBtn.classList.remove(...inactiveCls);
+                wBtn.classList.remove(...activeCls); wBtn.classList.add(...inactiveCls);
+            } else {
+                wBtn.classList.add(...activeCls); wBtn.classList.remove(...inactiveCls);
+                dBtn.classList.remove(...activeCls); dBtn.classList.add(...inactiveCls);
+            }
+
+            const datePicker = document.getElementById('goals-date-picker');
+            const weekLabel = document.getElementById('goals-week-label');
+            const week = getWeekBounds(state.goalsDate);
+
+            datePicker.value = state.goalsDate;
+            datePicker.classList.toggle('hidden', !isDay);
+            weekLabel.classList.toggle('hidden', isDay);
+            weekLabel.textContent = week.label;
+
+            const periodEntries = isDay
+                ? state.entries.filter(e => e.date === state.goalsDate)
+                : state.entries.filter(e => e.date >= week.start && e.date <= week.end);
+
+            const totalTracked = periodEntries.reduce((s, e) => s + e.durationMinutes, 0);
+            const totalCap = isDay ? 1440 : 10080; // 24h o 168h
+            const trackedPct = Math.min(100, Math.round((totalTracked / totalCap) * 100));
+
+            const byCat = {};
+            periodEntries.forEach(e => { byCat[e.categoryId] = (byCat[e.categoryId] || 0) + e.durationMinutes; });
+
+            const workCat = getCategoryById('lavoro');
+            const workDone = byCat['lavoro'] || 0;
+            const workTarget = isDay ? (workCat.dailyGoal || 456) : (workCat.weeklyGoal || 2280);
+            const workPct = workTarget > 0 ? Math.min(100, Math.round((workDone / workTarget) * 100)) : 0;
+
+            document.getElementById('goals-summary-card').innerHTML = `
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] uppercase tracking-wider text-slate-300 font-semibold">${isDay ? 'Giornata (24h)' : 'Settimana (168h)'}</p>
+                        <p class="text-2xl font-bold mt-0.5">${formatMinutes(totalTracked)} <span class="text-xs font-normal text-slate-400">/ ${isDay ? '24h' : '168h'}</span></p>
+                    </div>
+                    <span class="px-3 py-1 rounded-xl bg-white/10 text-xs font-bold">${trackedPct}%</span>
+                </div>
+                <div class="h-2 w-full bg-white/15 rounded-full overflow-hidden">
+                    <div class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width: ${trackedPct}%"></div>
+                </div>
+                <div class="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
+                    <span class="text-slate-300">💼 Lavoro (${isDay ? 'target 7h 36m' : 'target 38h'})</span>
+                    <span class="font-bold text-blue-300">${formatMinutes(workDone)} / ${formatMinutes(workTarget)} (${workPct}%)</span>
+                </div>
+            `;
+
+            const list = document.getElementById('goals-bars-list');
+            list.innerHTML = state.categories.map(cat => {
+                const done = byCat[cat.id] || 0;
+                const target = isDay ? (cat.dailyGoal || 0) : (cat.weeklyGoal || 0);
+                const pct = target > 0 ? Math.min(100, Math.round((done / target) * 100)) : (done > 0 ? 100 : 0);
+                const over = target > 0 && done > target;
+
+                return `
+                    <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-3.5 shadow-sm space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="text-lg">${cat.emoji}</span>
+                                <span class="text-xs font-bold truncate">${escapeHTML(cat.name)}</span>
+                            </div>
+                            <span class="text-xs font-bold shrink-0 ${over ? 'text-amber-600 dark:text-amber-400' : 'text-slate-700 dark:text-slate-200'}">
+                                ${formatMinutes(done)}${target > 0 ? ` <span class="font-normal text-slate-400">/ ${formatMinutes(target)}</span>` : ' <span class="font-normal text-slate-400">(libero)</span>'}
+                            </span>
+                        </div>
+                        <div class="h-2.5 w-full bg-slate-100 dark:bg-slate-700/80 rounded-full overflow-hidden">
+                            <div class="h-full rounded-full transition-all duration-500" style="width: ${pct}%; background-color: ${cat.color}"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openGoalsModal() {
+            const container = document.getElementById('goals-modal-list');
+            container.innerHTML = state.categories.map(cat => {
+                const dh = Math.floor((cat.dailyGoal || 0) / 60);
+                const dm = (cat.dailyGoal || 0) % 60;
+                const wh = Math.floor((cat.weeklyGoal || 0) / 60);
+                const wm = (cat.weeklyGoal || 0) % 60;
+                return `
+                    <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700/70 space-y-2" data-goal-cat="${cat.id}">
+                        <p class="text-xs font-bold">${cat.emoji} ${escapeHTML(cat.name)}</p>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[10px] text-slate-400 mb-1">Giornaliero (h : m)</label>
+                                <div class="flex items-center gap-1">
+                                    <input type="number" min="0" max="24" value="${dh}" class="goal-dh w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-center">
+                                    <span class="text-xs font-bold">:</span>
+                                    <input type="number" min="0" max="59" value="${dm}" class="goal-dm w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-center">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-400 mb-1">Settimanale (h : m)</label>
+                                <div class="flex items-center gap-1">
+                                    <input type="number" min="0" max="168" value="${wh}" class="goal-wh w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-center">
+                                    <span class="text-xs font-bold">:</span>
+                                    <input type="number" min="0" max="59" value="${wm}" class="goal-wm w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-center">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('goals-modal').classList.remove('hidden');
+        }
+
+        function closeGoalsModal() { document.getElementById('goals-modal').classList.add('hidden'); }
+
+        function saveGoalsFromModal() {
+            document.querySelectorAll('#goals-modal-list [data-goal-cat]').forEach(row => {
+                const cat = state.categories.find(c => c.id === row.dataset.goalCat);
+                if (!cat) return;
+                const dh = parseInt(row.querySelector('.goal-dh').value || 0, 10);
+                const dm = parseInt(row.querySelector('.goal-dm').value || 0, 10);
+                const wh = parseInt(row.querySelector('.goal-wh').value || 0, 10);
+                const wm = parseInt(row.querySelector('.goal-wm').value || 0, 10);
+                cat.dailyGoal = Math.max(0, dh * 60 + dm);
+                cat.weeklyGoal = Math.max(0, wh * 60 + wm);
+            });
+            saveCategories();
+            closeGoalsModal();
+            renderGoalsTab();
+            renderMiniGoalsWidget();
+            showToast('Obiettivi aggiornati ✓');
+        }
+
+        // ==========================================
+        // 10. ATTIVITÀ PINNATE E RICORRENTI
+        // ==========================================
+        const WEEKDAY_NAMES_FULL = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
+        const WEEKDAY_ORDER = [
+            { val: 1, short: 'Lun' },
+            { val: 2, short: 'Mar' },
+            { val: 3, short: 'Mer' },
+            { val: 4, short: 'Gio' },
+            { val: 5, short: 'Ven' },
+            { val: 6, short: 'Sab' },
+            { val: 0, short: 'Dom' }
+        ];
+
+        function diffDaysISO(fromISO, toISO) {
+            if (!fromISO || !toISO) return 0;
+            const [y1, m1, d1] = fromISO.split('-').map(Number);
+            const [y2, m2, d2] = toISO.split('-').map(Number);
+            const dt1 = new Date(y1, m1 - 1, d1);
+            const dt2 = new Date(y2, m2 - 1, d2);
+            return Math.round((dt2 - dt1) / 86400000);
+        }
+
+        function getPinnedStatus(item) {
+            const today = getTodayISO();
+            const now = new Date();
+            const todayDow = now.getDay();
+            const doneToday = item.lastDoneDate === today;
+
+            if (item.recurrenceType === 'weekly') {
+                const days = Array.isArray(item.weekdays) ? item.weekdays : [];
+                if (doneToday) {
+                    return {
+                        badge: 'Fatto oggi ✓',
+                        badgeClass: 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300',
+                        urgency: 5,
+                        showInQuick: false,
+                        doneToday: true
+                    };
+                }
+                if (days.includes(todayDow)) {
+                    return {
+                        badge: 'Oggi',
+                        badgeClass: 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300',
+                        urgency: 1,
+                        showInQuick: true,
+                        doneToday: false
+                    };
+                }
+                let minDiff = 8;
+                let nextDow = null;
+                days.forEach(d => {
+                    const diff = (d - todayDow + 7) % 7 || 7;
+                    if (diff < minDiff) { minDiff = diff; nextDow = d; }
+                });
+                return {
+                    badge: nextDow !== null ? `Prossimo: ${WEEKDAY_NAMES_FULL[nextDow]}` : 'Nessun giorno',
+                    badgeClass: 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300',
+                    urgency: 3 + minDiff * 0.1,
+                    showInQuick: false,
+                    doneToday: false
+                };
+            }
+
+            const interval = Math.max(1, Number(item.intervalDays) || 14);
+            if (!item.lastDoneDate) {
+                return {
+                    badge: 'Scade oggi',
+                    badgeClass: 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300',
+                    urgency: 1,
+                    showInQuick: true,
+                    doneToday: false,
+                    progressPct: 100,
+                    progressLabel: `0 / ${interval}g`
+                };
+            }
+
+            const elapsed = Math.max(0, diffDaysISO(item.lastDoneDate, today));
+            const remaining = interval - elapsed;
+            const progressPct = Math.min(100, Math.round((elapsed / interval) * 100));
+
+            if (doneToday) {
+                return {
+                    badge: `Fatto oggi ✓ (tra ${interval}g)`,
+                    badgeClass: 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300',
+                    urgency: 5,
+                    showInQuick: false,
+                    doneToday: true,
+                    progressPct: 0,
+                    progressLabel: `0 / ${interval}g`
+                };
+            }
+
+            if (remaining < 0) {
+                return {
+                    badge: `In ritardo di ${Math.abs(remaining)}g`,
+                    badgeClass: 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300',
+                    urgency: 0,
+                    showInQuick: true,
+                    doneToday: false,
+                    progressPct: 100,
+                    progressLabel: `${elapsed} / ${interval}g`
+                };
+            }
+            if (remaining === 0) {
+                return {
+                    badge: 'Scade oggi',
+                    badgeClass: 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300',
+                    urgency: 1,
+                    showInQuick: true,
+                    doneToday: false,
+                    progressPct: 100,
+                    progressLabel: `${elapsed} / ${interval}g`
+                };
+            }
+            if (remaining <= 3) {
+                return {
+                    badge: `Tra ${remaining} ${remaining === 1 ? 'giorno' : 'giorni'}`,
+                    badgeClass: 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300',
+                    urgency: 2,
+                    showInQuick: true,
+                    doneToday: false,
+                    progressPct,
+                    progressLabel: `${elapsed} / ${interval}g`
+                };
+            }
+            return {
+                badge: `Tra ${remaining} giorni`,
+                badgeClass: 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300',
+                urgency: 4,
+                showInQuick: false,
+                doneToday: false,
+                progressPct,
+                progressLabel: `${elapsed} / ${interval}g`
+            };
+        }
+
+        function renderPinnedQuickCard() {
+            const container = document.getElementById('pinned-quick-list');
+            if (!container) return;
+
+            const items = state.pinned
+                .map(p => ({ item: p, status: getPinnedStatus(p) }))
+                .filter(x => x.status.showInQuick)
+                .sort((a, b) => a.status.urgency - b.status.urgency);
+
+            if (!items.length) {
+                container.innerHTML = `<p class="text-xs text-slate-400 dark:text-slate-500 py-1">Nessuna attività pinnata in scadenza oggi 🎉</p>`;
+                return;
+            }
+
+            container.innerHTML = items.map(({ item, status }) => {
+                const cat = getCategoryById(item.categoryId);
+                return `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700/70">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-8 h-8 rounded-xl flex items-center justify-center text-base shrink-0" style="background-color: ${cat.color}20">${cat.emoji}</span>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold truncate">${escapeHTML(item.title)}</p>
+                                <div class="flex items-center gap-1.5 mt-0.5">
+                                    <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${status.badgeClass}">${status.badge}</span>
+                                    <span class="text-[10px] text-slate-400">${formatMinutes(item.durationMinutes)}${item.preferredTime ? ` · ${item.preferredTime}` : ''}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" onclick="completePinnedActivity('${item.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 active:scale-95 transition-all">
+                            ✓ Fatto
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderPinnedFullList() {
+            const container = document.getElementById('pinned-full-list');
+            if (!container) return;
+
+            if (!state.pinned.length) {
+                container.innerHTML = `
+                    <div class="bg-white dark:bg-slate-800/60 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-8 text-center space-y-2">
+                        <p class="text-3xl">📌</p>
+                        <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">Nessuna attività pinnata</p>
+                        <p class="text-xs text-slate-400">Aggiungi allenamenti fissi o routine ricorrenti.</p>
+                    </div>`;
+                return;
+            }
+
+            const sorted = state.pinned
+                .map(p => ({ item: p, status: getPinnedStatus(p) }))
+                .sort((a, b) => a.status.urgency - b.status.urgency);
+
+            container.innerHTML = sorted.map(({ item, status }) => {
+                const cat = getCategoryById(item.categoryId);
+                const recInfo = item.recurrenceType === 'weekly'
+                    ? `Ogni ${(item.weekdays || []).map(d => WEEKDAY_ORDER.find(w => w.val === d)?.short).filter(Boolean).join(', ')}`
+                    : `Ogni ${item.intervalDays} giorni`;
+
+                const progressBarHtml = item.recurrenceType === 'interval' ? `
+                    <div class="space-y-1">
+                        <div class="h-2 w-full bg-slate-100 dark:bg-slate-700/80 rounded-full overflow-hidden">
+                            <div class="h-full rounded-full transition-all duration-500" style="width: ${status.progressPct}%; background-color: ${status.urgency === 0 ? '#ef4444' : (status.urgency <= 2 ? '#f59e0b' : cat.color)}"></div>
+                        </div>
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Ultima volta: ${item.lastDoneDate || 'Mai'}</span>
+                            <span class="font-semibold">${status.progressLabel}</span>
+                        </div>
+                    </div>` : `
+                    <p class="text-[10px] text-slate-400">Ultima volta: ${item.lastDoneDate || 'Non ancora registrata'}</p>`;
+
+                return `
+                    <div class="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-3.5 shadow-sm space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-start gap-2.5 min-w-0">
+                                <span class="w-9 h-9 rounded-xl flex items-center justify-center text-lg shrink-0" style="background-color: ${cat.color}20">${cat.emoji}</span>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-bold truncate">${escapeHTML(item.title)}</p>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHTML(cat.name)}${item.subcategory ? ` › ${escapeHTML(item.subcategory)}` : ''}</p>
+                                    <p class="text-[11px] text-slate-400 mt-0.5">${recInfo} · ${formatMinutes(item.durationMinutes)}${item.preferredTime ? ` · ore ${item.preferredTime}` : ''}</p>
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold shrink-0 ${status.badgeClass}">${status.badge}</span>
+                        </div>
+
+                        ${progressBarHtml}
+
+                        <div class="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-700/70">
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="openPinnedModal('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-xs font-semibold">✏️ Modifica</button>
+                                <button onclick="openConfirmModal('Elimina pinnata', 'Vuoi eliminare questa attività ricorrente?', () => deletePinnedActivity('${item.id}'))" class="px-2.5 py-1.5 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 text-xs font-semibold">🗑️</button>
+                            </div>
+                            <button onclick="completePinnedActivity('${item.id}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold active:scale-95 transition-all">
+                                ✓ Fatto ora
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function completePinnedActivity(pinnedId) {
+            const item = state.pinned.find(p => p.id === pinnedId);
+            if (!item) return;
+
+            const today = getTodayISO();
+            const prevLastDone = item.lastDoneDate || '';
+            let startTime = null;
+            let endTime = null;
+
+            if (item.preferredTime && /^\d{2}:\d{2}$/.test(item.preferredTime)) {
+                startTime = item.preferredTime;
+                const [sh, sm] = startTime.split(':').map(Number);
+                const endTotal = (sh * 60 + sm + item.durationMinutes) % 1440;
+                endTime = `${pad2(Math.floor(endTotal / 60))}:${pad2(endTotal % 60)}`;
+            }
+
+            const newEntry = {
+                id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                categoryId: item.categoryId,
+                subcategory: item.subcategory || '',
+                date: today,
+                startTime,
+                endTime,
+                durationMinutes: item.durationMinutes,
+                note: item.title,
+                pinnedId: item.id,
+                createdAt: Date.now()
+            };
+
+            state.entries.unshift(newEntry);
+            item.lastDoneDate = today;
+            saveEntries();
+            savePinned();
+
+            renderMiniGoalsWidget();
+            renderPinnedQuickCard();
+            if (state.activeTab === 'obiettivi') renderObiettiviSection();
+
+            showToast(`"${item.title}" registrata ✓`, () => {
+                state.entries = state.entries.filter(e => e.id !== newEntry.id);
+                item.lastDoneDate = prevLastDone;
+                saveEntries();
+                savePinned();
+                renderMiniGoalsWidget();
+                renderPinnedQuickCard();
+                if (state.activeTab === 'obiettivi') renderObiettiviSection();
+                showToast('Registrazione annullata');
+            });
+        }
+
+        function openPinnedModal(pinnedId = null) {
+            const item = pinnedId ? state.pinned.find(p => p.id === pinnedId) : null;
+            document.getElementById('pinned-modal-title').textContent = item ? 'Modifica attività pinnata' : 'Nuova attività pinnata';
+            document.getElementById('pinned-edit-id').value = item ? item.id : '';
+            document.getElementById('pinned-title').value = item ? item.title : '';
+
+            const catSelect = document.getElementById('pinned-category');
+            catSelect.innerHTML = state.categories.map(c => `<option value="${c.id}">${c.emoji} ${escapeHTML(c.name)}</option>`).join('');
+            catSelect.value = item ? item.categoryId : state.categories[0].id;
+            populatePinnedSubcategories(item ? item.subcategory : '');
+
+            document.getElementById('pinned-duration').value = item ? item.durationMinutes : 60;
+            document.getElementById('pinned-time').value = item ? (item.preferredTime || '') : '';
+            document.getElementById('pinned-interval-days').value = item ? (item.intervalDays || 14) : 14;
+            document.getElementById('pinned-last-done').value = item ? (item.lastDoneDate || '') : '';
+
+            modalPinnedWeekdays = item && Array.isArray(item.weekdays) ? [...item.weekdays] : [1, 4];
+            setPinnedRecurrenceType(item ? item.recurrenceType : 'weekly');
+
+            document.getElementById('pinned-modal').classList.remove('hidden');
+        }
+
+        function closePinnedModal() {
+            document.getElementById('pinned-modal').classList.add('hidden');
+        }
+
+        function populatePinnedSubcategories(selectedSub = '') {
+            const catId = document.getElementById('pinned-category').value;
+            const cat = getCategoryById(catId);
+            const subSelect = document.getElementById('pinned-subcategory');
+            const subs = cat.subcategories || [];
+            subSelect.innerHTML = `<option value="">— Nessuna —</option>` + subs.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('');
+            subSelect.value = selectedSub;
+        }
+
+        function setPinnedRecurrenceType(type) {
+            modalPinnedType = type;
+            const isWeekly = type === 'weekly';
+            document.getElementById('pinned-weekly-section').classList.toggle('hidden', !isWeekly);
+            document.getElementById('pinned-interval-section').classList.toggle('hidden', isWeekly);
+
+            const wBtn = document.getElementById('pinned-type-weekly');
+            const iBtn = document.getElementById('pinned-type-interval');
+            const activeCls = ['bg-white', 'dark:bg-slate-700', 'text-blue-600', 'dark:text-blue-400', 'shadow-sm'];
+            const inactiveCls = ['text-slate-500', 'dark:text-slate-400'];
+
+            if (isWeekly) {
+                wBtn.classList.add(...activeCls); wBtn.classList.remove(...inactiveCls);
+                iBtn.classList.remove(...activeCls); iBtn.classList.add(...inactiveCls);
+                renderPinnedWeekdaysGrid();
+            } else {
+                iBtn.classList.add(...activeCls); iBtn.classList.remove(...inactiveCls);
+                wBtn.classList.remove(...activeCls); wBtn.classList.add(...inactiveCls);
+            }
+        }
+
+        function renderPinnedWeekdaysGrid() {
+            const grid = document.getElementById('pinned-weekdays-grid');
+            grid.innerHTML = WEEKDAY_ORDER.map(d => {
+                const active = modalPinnedWeekdays.includes(d.val);
+                return `
+                    <button type="button" onclick="togglePinnedWeekday(${d.val})"
+                        class="py-2 rounded-xl text-[11px] font-bold border transition-all ${
+                            active
+                                ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                                : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                        }">
+                        ${d.short}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function togglePinnedWeekday(dayVal) {
+            if (modalPinnedWeekdays.includes(dayVal)) {
+                modalPinnedWeekdays = modalPinnedWeekdays.filter(d => d !== dayVal);
+            } else {
+                modalPinnedWeekdays.push(dayVal);
+            }
+            renderPinnedWeekdaysGrid();
+        }
+
+        function setPinnedIntervalPreset(days) {
+            document.getElementById('pinned-interval-days').value = days;
+        }
+
+        function savePinnedFromModal() {
+            const id = document.getElementById('pinned-edit-id').value;
+            const title = document.getElementById('pinned-title').value.trim();
+            const categoryId = document.getElementById('pinned-category').value;
+            const subcategory = document.getElementById('pinned-subcategory').value;
+            const durationMinutes = Math.max(1, parseInt(document.getElementById('pinned-duration').value || 30, 10));
+            const preferredTime = document.getElementById('pinned-time').value || '';
+            const intervalDays = Math.max(1, parseInt(document.getElementById('pinned-interval-days').value || 14, 10));
+            const lastDoneDate = document.getElementById('pinned-last-done').value || '';
+
+            if (!title) { showToast('Inserisci un titolo'); return; }
+            if (modalPinnedType === 'weekly' && !modalPinnedWeekdays.length) {
+                showToast('Seleziona almeno un giorno della settimana');
+                return;
+            }
+
+            if (id) {
+                const existing = state.pinned.find(p => p.id === id);
+                if (existing) {
+                    Object.assign(existing, {
+                        title, categoryId, subcategory, durationMinutes, preferredTime,
+                        recurrenceType: modalPinnedType,
+                        weekdays: [...modalPinnedWeekdays],
+                        intervalDays, lastDoneDate
+                    });
+                }
+            } else {
+                state.pinned.push({
+                    id: 'pin_' + Date.now(),
+                    title, categoryId, subcategory, durationMinutes, preferredTime,
+                    recurrenceType: modalPinnedType,
+                    weekdays: [...modalPinnedWeekdays],
+                    intervalDays, lastDoneDate
+                });
+            }
+
+            savePinned();
+            closePinnedModal();
+            renderPinnedQuickCard();
+            if (state.activeTab === 'obiettivi') renderObiettiviSection();
+            showToast('Attività pinnata salvata ✓');
+        }
+
+        function deletePinnedActivity(pinnedId) {
+            state.pinned = state.pinned.filter(p => p.id !== pinnedId);
+            savePinned();
+            renderPinnedQuickCard();
+            if (state.activeTab === 'obiettivi') renderObiettiviSection();
+            showToast('Attività pinnata eliminata');
+        }
+
+        // ==========================================
+        // 11. TAB STATISTICHE
+        // ==========================================
+        function setStatsPeriod(period) {
+            state.statsPeriod = period;
+            renderStats();
+        }
+
+        function toggleStatCategoryExpand(catId) {
+            state.expandedStatCats[catId] = !state.expandedStatCats[catId];
+            renderStats();
+        }
+
+        function renderStats() {
+            document.querySelectorAll('.stats-period-btn').forEach(btn => {
+                const active = btn.dataset.period === state.statsPeriod;
+                btn.className = `stats-period-btn py-2 rounded-xl text-xs font-semibold transition-all ${
+                    active ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm' : 'text-slate-500 dark:text-slate-400'
+                }`;
+            });
+
+            const today = getTodayISO();
+            const minDate = state.statsPeriod === 'today' ? today
+                : state.statsPeriod === '7d' ? shiftISODate(today, -6)
+                : state.statsPeriod === '30d' ? shiftISODate(today, -29)
+                : '0000-00-00';
+
+            const filtered = state.entries.filter(e => e.date >= minDate);
+            const totalMin = filtered.reduce((s, e) => s + e.durationMinutes, 0);
+            const uniqueDays = new Set(filtered.map(e => e.date)).size || 1;
+
+            const byCat = {};
+            const bySub = {};
+            filtered.forEach(e => {
+                byCat[e.categoryId] = (byCat[e.categoryId] || 0) + e.durationMinutes;
+                if (!bySub[e.categoryId]) bySub[e.categoryId] = {};
+                const subKey = e.subcategory || 'Generale';
+                bySub[e.categoryId][subKey] = (bySub[e.categoryId][subKey] || 0) + e.durationMinutes;
+            });
+
+            const sortedCats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+
+            document.getElementById('stat-total').textContent = formatMinutes(totalMin);
+            document.getElementById('stat-avg').textContent = formatMinutes(totalMin / uniqueDays);
+            document.getElementById('stat-top').textContent = sortedCats.length ? `${getCategoryById(sortedCats[0][0]).emoji} ${getCategoryById(sortedCats[0][0]).name}` : '—';
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const dCanvas = document.getElementById('doughnut-chart');
+            const dEmpty = document.getElementById('doughnut-empty');
+            if (doughnutChartInstance) doughnutChartInstance.destroy();
+
+            if (!sortedCats.length) {
+                dCanvas.classList.add('hidden');
+                dEmpty.classList.remove('hidden');
+            } else {
+                dCanvas.classList.remove('hidden');
+                dEmpty.classList.add('hidden');
+                doughnutChartInstance = new Chart(dCanvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels: sortedCats.map(([id]) => getCategoryById(id).name),
+                        datasets: [{
+                            data: sortedCats.map(([, m]) => +(m / 60).toFixed(2)),
+                            backgroundColor: sortedCats.map(([id]) => getCategoryById(id).color),
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '66%',
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+
+            const labels7 = [];
+            const data7 = [];
+            for (let i = 6; i >= 0; i--) {
+                const iso = shiftISODate(today, -i);
+                const [y, m, d] = iso.split('-').map(Number);
+                labels7.push(new Date(y, m - 1, d).toLocaleDateString('it-IT', { weekday: 'short' }));
+                const daySum = state.entries.filter(e => e.date === iso).reduce((s, e) => s + e.durationMinutes, 0);
+                data7.push(+(daySum / 60).toFixed(1));
+            }
+
+            if (barChartInstance) barChartInstance.destroy();
+            barChartInstance = new Chart(document.getElementById('bar-chart'), {
+                type: 'bar',
+                data: {
+                    labels: labels7,
+                    datasets: [{
+                        label: 'Ore',
+                        data: data7,
+                        backgroundColor: '#3b82f6',
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: isDark ? '#334155' : '#e2e8f0' }, ticks: { color: isDark ? '#94a3b8' : '#64748b' } },
+                        x: { grid: { display: false }, ticks: { color: isDark ? '#94a3b8' : '#64748b' } }
+                    }
+                }
+            });
+
+            const breakdown = document.getElementById('stats-breakdown');
+            if (!sortedCats.length) {
+                breakdown.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Nessuna attività nel periodo selezionato.</p>';
+                return;
+            }
+
+            breakdown.innerHTML = sortedCats.map(([catId, mins]) => {
+                const cat = getCategoryById(catId);
+                const pct = totalMin > 0 ? Math.round((mins / totalMin) * 100) : 0;
+                const isOpen = !!state.expandedStatCats[catId];
+                const subs = Object.entries(bySub[catId] || {}).sort((a, b) => b[1] - a[1]);
+
+                const subsHtml = isOpen ? `
+                    <div class="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-700/70 space-y-1.5 pl-2">
+                        ${subs.map(([sName, sMin]) => {
+                            const sPct = Math.round((sMin / mins) * 100);
+                            return `
+                                <div class="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
+                                    <span>› ${escapeHTML(sName)}</span>
+                                    <span class="font-semibold">${formatMinutes(sMin)} <span class="text-slate-400">(${sPct}%)</span></span>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>` : '';
+
+                return `
+                    <div onclick="toggleStatCategoryExpand('${catId}')" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/60 cursor-pointer transition-colors hover:border-blue-400">
+                        <div class="flex items-center justify-between text-sm font-bold">
+                            <span>${cat.emoji} ${escapeHTML(cat.name)}</span>
+                            <span>${formatMinutes(mins)} <span class="text-xs font-normal text-slate-400">(${pct}%)</span></span>
+                        </div>
+                        <div class="h-2 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mt-2">
+                            <div class="h-full rounded-full" style="width: ${pct}%; background-color: ${cat.color}"></div>
+                        </div>
+                        ${subsHtml}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 12. MODALE MODIFICA ATTIVITÀ & CONFERMA
+        // ==========================================
+        function openEditModal(entryId) {
+            const e = state.entries.find(x => x.id === entryId);
+            if (!e) return;
+
+            document.getElementById('edit-entry-id').value = e.id;
+            const catSelect = document.getElementById('edit-entry-category');
+            catSelect.innerHTML = state.categories.map(c => `<option value="${c.id}">${c.emoji} ${escapeHTML(c.name)}</option>`).join('');
+            catSelect.value = e.categoryId;
+
+            populateEditSubcategories(e.subcategory || '');
+
+            document.getElementById('edit-entry-date').value = e.date;
+            document.getElementById('edit-entry-hours').value = Math.floor(e.durationMinutes / 60);
+            document.getElementById('edit-entry-minutes').value = e.durationMinutes % 60;
+            document.getElementById('edit-entry-note').value = e.note || '';
+            document.getElementById('edit-modal').classList.remove('hidden');
+        }
+
+        function populateEditSubcategories(selectedSub = '') {
+            const catId = document.getElementById('edit-entry-category').value;
+            const cat = getCategoryById(catId);
+            const subSelect = document.getElementById('edit-entry-subcategory');
+            const subs = cat.subcategories || [];
+            subSelect.innerHTML = `<option value="">— Nessuna —</option>` + subs.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('');
+            subSelect.value = selectedSub;
+        }
+
+        function closeEditModal() { document.getElementById('edit-modal').classList.add('hidden'); }
+
+        function saveEditedEntry() {
+            const id = document.getElementById('edit-entry-id').value;
+            const e = state.entries.find(x => x.id === id);
+            if (!e) return;
+
+            const h = parseInt(document.getElementById('edit-entry-hours').value || 0, 10);
+            const m = parseInt(document.getElementById('edit-entry-minutes').value || 0, 10);
+            const total = h * 60 + m;
+            if (total <= 0) { showToast('Durata non valida'); return; }
+
+            e.categoryId = document.getElementById('edit-entry-category').value;
+            e.subcategory = document.getElementById('edit-entry-subcategory').value;
+            e.date = document.getElementById('edit-entry-date').value || getTodayISO();
+            e.durationMinutes = total;
+            e.note = document.getElementById('edit-entry-note').value.trim();
+
+            saveEntries();
+            closeEditModal();
+            if (state.activeTab === 'diario') renderDiary();
+            if (state.activeTab === 'obiettivi') renderGoalsTab();
+            renderMiniGoalsWidget();
+            showToast('Modifiche salvate ✓');
+        }
+
+        function openConfirmModal(title, msg, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = msg;
+            pendingConfirmCallback = onConfirm;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            pendingConfirmCallback = null;
+        }
+
+        document.getElementById('confirm-action-btn').addEventListener('click', () => {
+            if (pendingConfirmCallback) pendingConfirmCallback();
+            closeConfirmModal();
+        });
+
+        // ==========================================
+        // 13. IMPOSTAZIONI: CATEGORIE, EXPORT & DEMO
+        // ==========================================
+        function renderSettingsCategories() {
+            const list = document.getElementById('settings-category-list');
+            list.innerHTML = state.categories.map(cat => `
+                <div class="py-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-xl flex items-center justify-center text-base" style="background-color: ${cat.color}22">${cat.emoji}</span>
+                            <div>
+                                <p class="text-sm font-bold">${escapeHTML(cat.name)}</p>
+                                <p class="text-[10px] text-slate-400">Target: ${formatMinutes(cat.dailyGoal || 0)}/g · ${formatMinutes(cat.weeklyGoal || 0)}/sett</p>
+                            </div>
+                        </div>
+                        ${state.categories.length > 1 ? `<button onclick="deleteCategory('${cat.id}')" class="text-xs text-red-500 px-2 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40">Elimina</button>` : ''}
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 pl-10">
+                        ${(cat.subcategories || []).map(sub => `
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-700/70 text-[11px]">
+                                ${escapeHTML(sub)}
+                                <button onclick="removeSubcategory('${cat.id}', '${sub.replace(/'/g, "\\'")}')" class="text-slate-400 hover:text-red-500 font-bold">×</button>
+                            </span>
+                        `).join('')}
+                        <form onsubmit="addSubcategory(event, '${cat.id}')" class="inline-flex items-center gap-1">
+                            <input type="text" placeholder="+ sottocat." class="w-24 px-2 py-0.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500">
+                            <button type="submit" class="px-1.5 py-0.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold">+</button>
+                        </form>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addCustomCategory() {
+            const emoji = document.getElementById('new-cat-emoji').value.trim() || '📌';
+            const name = document.getElementById('new-cat-name').value.trim();
+            const color = document.getElementById('new-cat-color').value || '#0ea5e9';
+            if (!name) { showToast('Inserisci un nome categoria'); return; }
+
+            state.categories.push({
+                id: 'cat_' + Date.now(),
+                name,
+                emoji,
+                color,
+                subcategories: [],
+                dailyGoal: 30,
+                weeklyGoal: 210
+            });
+            saveCategories();
+            document.getElementById('new-cat-name').value = '';
+            document.getElementById('new-cat-emoji').value = '';
+            renderSettingsCategories();
+            renderCategoryGrid();
+            showToast('Categoria aggiunta ✓');
+        }
+
+        function deleteCategory(catId) {
+            state.categories = state.categories.filter(c => c.id !== catId);
+            saveCategories();
+            if (state.selectedCategoryId === catId) state.selectedCategoryId = state.categories[0]?.id || null;
+            renderSettingsCategories();
+            renderCategoryGrid();
+            showToast('Categoria rimossa');
+        }
+
+        function addSubcategory(event, catId) {
+            event.preventDefault();
+            const input = event.target.querySelector('input');
+            const val = input.value.trim();
+            if (!val) return;
+            const cat = state.categories.find(c => c.id === catId);
+            if (!cat) return;
+            if (!cat.subcategories) cat.subcategories = [];
+            if (!cat.subcategories.includes(val)) cat.subcategories.push(val);
+            saveCategories();
+            renderSettingsCategories();
+            renderCategoryGrid();
+        }
+
+        function removeSubcategory(catId, sub) {
+            const cat = state.categories.find(c => c.id === catId);
+            if (!cat || !cat.subcategories) return;
+            cat.subcategories = cat.subcategories.filter(s => s !== sub);
+            saveCategories();
+            renderSettingsCategories();
+            renderCategoryGrid();
+        }
+
+        function exportCSV() {
+            if (!state.entries.length) { showToast('Nessun dato da esportare'); return; }
+            const headers = ['Data', 'Categoria', 'Sottocategoria', 'Inizio', 'Fine', 'Durata (min)', 'Note'];
+            const rows = state.entries.map(e => {
+                const cat = getCategoryById(e.categoryId);
+                return [
+                    e.date,
+                    `"${cat.name.replace(/"/g, '""')}"`,
+                    `"${(e.subcategory || '').replace(/"/g, '""')}"`,
+                    e.startTime || '',
+                    e.endTime || '',
+                    e.durationMinutes,
+                    `"${(e.note || '').replace(/"/g, '""')}"`
+                ].join(',');
+            });
+            const blob = new Blob(['\uFEFF' + headers.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `timetrack_${getTodayISO()}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('CSV esportato ✓');
+        }
+
+        function exportJSON() {
+            // Nota: l'API Key Gemini non viene MAI inclusa nel backup JSON per sicurezza
+            const data = { categories: state.categories, entries: state.entries, pinned: state.pinned };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `timetrack_backup_${getTodayISO()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON scaricato ✓');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (Array.isArray(parsed.categories)) state.categories = parsed.categories;
+                    if (Array.isArray(parsed.entries)) state.entries = parsed.entries;
+                    if (Array.isArray(parsed.pinned)) state.pinned = parsed.pinned;
+                    saveCategories();
+                    saveEntries();
+                    savePinned();
+                    renderCategoryGrid();
+                    renderSettingsCategories();
+                    renderMiniGoalsWidget();
+                    renderPinnedQuickCard();
+                    showToast('Backup ripristinato ✓');
+                } catch {
+                    showToast('File JSON non valido');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function loadDemoData() {
+            const today = getTodayISO();
+            const d1 = shiftISODate(today, -1);
+            const d2 = shiftISODate(today, -2);
+            const d3 = shiftISODate(today, -3);
+
+            const demo = [
+                { id: 'demo1', categoryId: 'sonno', subcategory: 'Sonno notturno', date: today, startTime: '23:30', endTime: '07:00', durationMinutes: 450, note: 'Sonno regolare', createdAt: Date.now() - 10000 },
+                { id: 'demo2', categoryId: 'cura_persona', subcategory: 'Igiene e routine', date: today, startTime: '07:00', endTime: '07:45', durationMinutes: 45, note: 'Colazione e doccia', createdAt: Date.now() - 9000 },
+                { id: 'demo3', categoryId: 'lavoro', subcategory: 'Attività clinica / operativa', date: today, startTime: '08:00', endTime: '14:00', durationMinutes: 360, note: 'Turno reparto e visite', createdAt: Date.now() - 8000 },
+                { id: 'demo4', categoryId: 'lavoro', subcategory: 'Burocrazia, email e organizzazione', date: today, startTime: '14:00', endTime: '15:36', durationMinutes: 96, note: 'Cartelle cliniche e lettere dimissione', createdAt: Date.now() - 7000 },
+                { id: 'demo5', categoryId: 'padel', subcategory: 'Partita', date: today, startTime: '18:00', endTime: '19:30', durationMinutes: 90, note: 'Partita doppio serale', createdAt: Date.now() - 6000 },
+                { id: 'demo6', categoryId: 'intrattenimento', subcategory: 'Anime', date: today, startTime: '21:30', endTime: '22:30', durationMinutes: 60, note: '3 episodi', createdAt: Date.now() - 5000 },
+                { id: 'demo7', categoryId: 'sonno', subcategory: 'Sonno notturno', date: d1, startTime: '23:30', endTime: '06:45', durationMinutes: 435, note: '', createdAt: Date.now() - 4000 },
+                { id: 'demo8', categoryId: 'lavoro', subcategory: 'Attività clinica / operativa', date: d1, startTime: '08:00', endTime: '13:30', durationMinutes: 330, note: 'Ambulatorio', createdAt: Date.now() - 3500 },
+                { id: 'demo9', categoryId: 'lavoro', subcategory: 'Ricerca, studio e aggiornamento', date: d1, startTime: '14:00', endTime: '16:15', durationMinutes: 135, note: 'Revisione linee guida', createdAt: Date.now() - 3000 },
+                { id: 'demo10', categoryId: 'cura_casa', subcategory: 'Spesa', date: d1, startTime: '17:30', endTime: '18:30', durationMinutes: 60, note: 'Supermercato settimanale', createdAt: Date.now() - 2500 },
+                { id: 'demo11', categoryId: 'intrattenimento', subcategory: 'Anime', date: d1, startTime: '21:15', endTime: '22:45', durationMinutes: 90, note: 'Nuova stagione', createdAt: Date.now() - 2000 },
+                { id: 'demo12', categoryId: 'sonno', subcategory: 'Sonno notturno', date: d2, startTime: '23:15', endTime: '07:00', durationMinutes: 465, note: '', createdAt: Date.now() - 1500 },
+                { id: 'demo13', categoryId: 'lavoro', subcategory: 'Attività clinica / operativa', date: d2, startTime: '08:00', endTime: '15:36', durationMinutes: 456, note: 'Turno ordinario', createdAt: Date.now() - 1200 },
+                { id: 'demo14', categoryId: 'sociale', subcategory: 'Amici e uscite', date: d2, startTime: '20:00', endTime: '22:30', durationMinutes: 150, note: 'Cena fuori', createdAt: Date.now() - 1000 },
+                { id: 'demo15', categoryId: 'padel', subcategory: 'Lezione / Allenamento', date: d3, startTime: '10:00', endTime: '11:30', durationMinutes: 90, note: 'Allenamento con maestro', createdAt: Date.now() - 800 },
+                { id: 'demo16', categoryId: 'hobby', subcategory: 'Lettura', date: d3, startTime: '15:00', endTime: '16:00', durationMinutes: 60, note: 'Libro', createdAt: Date.now() - 600 }
+            ];
+
+            state.entries = [...demo, ...state.entries.filter(e => !e.id.startsWith('demo'))];
+            saveEntries();
+            renderMiniGoalsWidget();
+            showToast('Dati di esempio caricati ✓');
+        }
+
+        function clearAllData() {
+            state.entries = [];
+            saveEntries();
+            renderMiniGoalsWidget();
+            if (state.activeTab === 'diario') renderDiary();
+            if (state.activeTab === 'obiettivi') renderGoalsTab();
+            if (state.activeTab === 'statistiche') renderStats();
+            showToast('Tutti i dati sono stati cancellati');
+        }
+
+        // ==========================================
+        // 14. AVVIO APPLICAZIONE
+        // ==========================================
+        window.onload = function () {
+            loadState();
+            initPwaManifest();
+            initRegistraForm();
+            renderApiKeyStatus();
+            switchTab('registra');
+        };
+    </script>
+</body>
+</html>
 
