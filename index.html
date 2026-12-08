@@ -1172,7 +1172,7 @@
             resBox.classList.add('hidden');
 
             try {
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
                 const resp = await fetch(url, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -1187,7 +1187,7 @@
                         localStorage.setItem(STORAGE_KEYS.GEMINI_API_KEY, inputVal);
                         renderApiKeyStatus();
                     }
-                    resBox.textContent = '✓ Connessione riuscita! Gemini 3.5 Flash è pronto.';
+                    resBox.textContent = '✓ Connessione riuscita! Gemini 2.5 Flash è pronto.';
                     resBox.className = 'text-xs font-semibold px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300';
                 } else {
                     const errData = await resp.json().catch(() => ({}));
@@ -3057,4 +3057,4 @@ Istruzioni:
         };
     </script>
 </body>
-</html>
+    </html>
