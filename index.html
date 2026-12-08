@@ -613,7 +613,7 @@
         <!-- MODALE MODIFICA ATTIVITÀ                   -->
         <!-- ========================================== -->
         <div id="edit-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
-            <div class="w-full max-w-[440px] bg-white dark:bg-slate-800 rounded-3xl p-5 shadow-2xl space-y-3.5 border border-slate-200 dark:border-slate-700">
+            <div class="w-full max-w-[440px] max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-800 rounded-3xl p-5 shadow-2xl space-y-3.5 border border-slate-200 dark:border-slate-700">
                 <div class="flex items-center justify-between">
                     <h3 class="text-lg font-bold">Modifica attività</h3>
                     <button onclick="closeEditModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">✕</button>
@@ -630,6 +630,16 @@
                 <div>
                     <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Data</label>
                     <input type="date" id="edit-entry-date" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Dalle (opz.)</label>
+                        <input type="time" id="edit-entry-start" oninput="onEditTimeRangeChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Alle (opz.)</label>
+                        <input type="time" id="edit-entry-end" oninput="onEditTimeRangeChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -1120,7 +1130,6 @@
                     badge.className = 'px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300';
                 }
             }
-            // Nascondi eventuale banner di avviso nella card vocale se ora la chiave c'è
             if (key) {
                 document.getElementById('voice-nokey-banner')?.classList.add('hidden');
             }
@@ -1266,7 +1275,6 @@
                 moon.classList.toggle('hidden', isDark);
             }
 
-            // Aggiorna theme-color per barra di stato Android Chrome
             const metaTheme = document.getElementById('meta-theme-color');
             if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0f172a' : '#ffffff');
 
@@ -1536,7 +1544,7 @@ ${catListDesc}
 Istruzioni:
 1. Estrai tutte le attività menzionate nell'audio o nel testo (anche più di una).
 2. Assegna il categoryId più adatto dalla lista e, se pertinente, una delle sottocategorie esatte di quella categoria (altrimenti stringa vuota "").
-3. Calcola durationMinutes (intero > 0). Se sono indicati orari di inizio/fine, inseriscili in formato HH:MM, altrimenti stringa vuota "".
+3. Calcola durationMinutes (intero > 0). Se sono indicati orari di inizio e fine, inserisci startTime ed endTime esatti in formato 24h HH:MM (es. startTime: "13:00", endTime: "19:00"), assicurandoti che endTime corrisponda a startTime + durationMinutes; altrimenti stringa vuota "".
 4. Se l'utente dice "ieri", usa la data di ieri; altrimenti usa ${todayISO}.
 5. Inserisci una breve nota descrittiva in italiano.`;
 
@@ -1604,14 +1612,32 @@ Istruzioni:
                 const parsed = JSON.parse(rawText);
                 const activities = (parsed.activities || []).filter(a => a.durationMinutes > 0).map(a => {
                     const cat = state.categories.find(c => c.id === a.categoryId) || state.categories[0];
+                    const durationMinutes = Math.max(1, Math.round(Number(a.durationMinutes)));
+                    let startTime = /^\d{2}:\d{2}$/.test(a.startTime) ? a.startTime : null;
+                    let endTime = /^\d{2}:\d{2}$/.test(a.endTime) ? a.endTime : null;
+
+                    // Controllo coerenza orari: se endTime è mancante, uguale a startTime o incoerente con la durata, ricalcola da startTime + durationMinutes
+                    if (startTime) {
+                        const diff = endTime ? calcRangeMinutes(startTime, endTime) : -1;
+                        if (!endTime || startTime === endTime || Math.abs(diff - durationMinutes) > 1) {
+                            const [sh, sm] = startTime.split(':').map(Number);
+                            const endTotal = (sh * 60 + sm + durationMinutes) % 1440;
+                            endTime = `${pad2(Math.floor(endTotal / 60))}:${pad2(endTotal % 60)}`;
+                        }
+                    } else if (endTime) {
+                        const [eh, em] = endTime.split(':').map(Number);
+                        const startTotal = ((eh * 60 + em - durationMinutes) % 1440 + 1440) % 1440;
+                        startTime = `${pad2(Math.floor(startTotal / 60))}:${pad2(startTotal % 60)}`;
+                    }
+
                     return {
                         id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                         categoryId: cat.id,
                         subcategory: a.subcategory || '',
                         date: /^\d{4}-\d{2}-\d{2}$/.test(a.date) ? a.date : todayISO,
-                        startTime: /^\d{2}:\d{2}$/.test(a.startTime) ? a.startTime : null,
-                        endTime: /^\d{2}:\d{2}$/.test(a.endTime) ? a.endTime : null,
-                        durationMinutes: Math.max(1, Math.round(Number(a.durationMinutes))),
+                        startTime,
+                        endTime,
+                        durationMinutes,
                         note: (a.note || '').trim(),
                         createdAt: Date.now()
                     };
@@ -1743,7 +1769,6 @@ Istruzioni:
                 saveTimerState();
                 updateTimerDisplay(0);
 
-                // Precompila il form in modalità Durata diretta
                 setInputMode('duration');
                 document.getElementById('entry-hours').value = Math.floor(mins / 60);
                 document.getElementById('entry-minutes').value = mins % 60;
@@ -2096,7 +2121,7 @@ Istruzioni:
                 : state.entries.filter(e => e.date >= week.start && e.date <= week.end);
 
             const totalTracked = periodEntries.reduce((s, e) => s + e.durationMinutes, 0);
-            const totalCap = isDay ? 1440 : 10080; // 24h o 168h
+            const totalCap = isDay ? 1440 : 10080;
             const trackedPct = Math.min(100, Math.round((totalTracked / totalCap) * 100));
 
             const byCat = {};
@@ -2794,10 +2819,22 @@ Istruzioni:
             populateEditSubcategories(e.subcategory || '');
 
             document.getElementById('edit-entry-date').value = e.date;
+            document.getElementById('edit-entry-start').value = e.startTime || '';
+            document.getElementById('edit-entry-end').value = e.endTime || '';
             document.getElementById('edit-entry-hours').value = Math.floor(e.durationMinutes / 60);
             document.getElementById('edit-entry-minutes').value = e.durationMinutes % 60;
             document.getElementById('edit-entry-note').value = e.note || '';
             document.getElementById('edit-modal').classList.remove('hidden');
+        }
+
+        function onEditTimeRangeChange() {
+            const s = document.getElementById('edit-entry-start').value;
+            const e = document.getElementById('edit-entry-end').value;
+            if (s && e) {
+                const mins = calcRangeMinutes(s, e);
+                document.getElementById('edit-entry-hours').value = Math.floor(mins / 60);
+                document.getElementById('edit-entry-minutes').value = mins % 60;
+            }
         }
 
         function populateEditSubcategories(selectedSub = '') {
@@ -2821,9 +2858,14 @@ Istruzioni:
             const total = h * 60 + m;
             if (total <= 0) { showToast('Durata non valida'); return; }
 
+            const startVal = document.getElementById('edit-entry-start').value || null;
+            const endVal = document.getElementById('edit-entry-end').value || null;
+
             e.categoryId = document.getElementById('edit-entry-category').value;
             e.subcategory = document.getElementById('edit-entry-subcategory').value;
             e.date = document.getElementById('edit-entry-date').value || getTodayISO();
+            e.startTime = startVal;
+            e.endTime = endVal;
             e.durationMinutes = total;
             e.note = document.getElementById('edit-entry-note').value.trim();
 
@@ -2966,7 +3008,6 @@ Istruzioni:
         }
 
         function exportJSON() {
-            // Nota: l'API Key Gemini non viene MAI inclusa nel backup JSON per sicurezza
             const data = { categories: state.categories, entries: state.entries, pinned: state.pinned };
             const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -3058,4 +3099,3 @@ Istruzioni:
     </script>
 </body>
 </html>
-
